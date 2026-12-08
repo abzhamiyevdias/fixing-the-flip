@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix the Flip</title>
+<meta name="claude:search" content="A small workshop website about supporting self-regulated learning in flipped classrooms. It has three pages: a pre-class reading with a self-check, a role-play game where each player is a teacher fixing a flipped course with limited tokens and hours, and a post-class reflection page. Looks like a teacher's planner with chalkboard-green panels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a teacher's planner. Chalkboard-green bands for the frame and the game, paper for reading. Three phase colours always come with a word. */
+:root{
+  --paper:#F5F6F2; --card:#FFFFFF; --ink:#14201C; --muted:#4E5C56; --line:#D5DBD3;
+  --board:#1E3B33; --board-ink:#F1F4EE; --chalk:#F2C94C; --accent:#1E3B33;
+  --b:#1F6F82; --d:#9A6410; --a:#7B4B94; --good:#2E7D5B; --bad:#B0412E;
+  --display:'Bricolage Grotesque','Trebuchet MS',Arial,sans-serif;
+  --body:'Atkinson Hyperlegible','Segoe UI',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0F1815; --card:#16241F; --ink:#E8EEE9; --muted:#A5B1AA; --line:#2A3A34;
+  --board:#183129; --board-ink:#F1F4EE; --accent:#7FC8B0;
+  --b:#59B6CB; --d:#E0A94B; --a:#C39BDB; --good:#6FCF9E; --bad:#F08A76; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#0F1815; --card:#16241F; --ink:#E8EEE9; --muted:#A5B1AA; --line:#2A3A34;
+  --board:#183129; --board-ink:#F1F4EE; --accent:#7FC8B0;
+  --b:#59B6CB; --d:#E0A94B; --a:#C39BDB; --good:#6FCF9E; --bad:#F08A76; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,56px)}
+h2{font-size:clamp(26px,4vw,36px)}
+h3{font-size:21px}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--board);color:var(--board-ink)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:18px}
+.brand{font-family:var(--display);font-weight:700;font-size:26px;color:var(--board-ink);text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--chalk);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:var(--board-ink);text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:700;opacity:.82;border-bottom:4px solid transparent}
+.tabs a:hover{opacity:1}
+.tabs a[aria-current="page"]{opacity:1;background:var(--paper);color:var(--ink);border-bottom-color:var(--chalk)}
+.tabs small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.page{display:none;padding:36px 0 72px}
+.page.on{display:block}
+.eyebrow{font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.lead{font-size:20px;color:var(--muted);max-width:62ch;margin-top:12px}
+.sec{margin-top:44px}
+.sec>h2{margin-bottom:6px}
+.sec>.sub{color:var(--muted);margin-bottom:16px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.btn{background:var(--board);color:var(--board-ink);border:0;border-radius:10px;padding:12px 20px;font-weight:700}
+.btn:hover{filter:brightness(1.15)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.big-link{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .15s}
+.big-link:hover{transform:translateY(-3px);border-color:var(--accent)}
+.big-link .n{font-family:var(--display);font-size:44px;font-weight:700;color:var(--accent);line-height:1}
+.big-link h3{margin:10px 0 6px}
+.big-link p{color:var(--muted)}
+.big-link .t{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;color:var(--ink)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home"><i aria-hidden="true"></i>Fix the Flip</a>
+    <nav class="tabs" aria-label="Main menu">
+      <a href="#before" data-nav="before">1 Before class<small>Read and check</small></a>
+      <a href="#during" data-nav="during">2 During class<small>Play the case</small></a>
+      <a href="#after" data-nav="after">3 After class<small>Reflect</small></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- HOME -->
+<section class="page" id="p-home">
+  <p class="eyebrow">Workshop · Supporting self-regulated learning in a flipped classroom</p>
+  <h1>Can your flipped course help students learn on their own?</h1>
+  <p class="lead">This site follows the same rhythm as a flipped course: you prepare alone, you work together in the room, and you reflect afterwards. Start with page 1.</p>
+  <div class="sec grid3">
+    <a class="big-link" href="#before"><div class="n">1</div><h3>Before class</h3><p>Plan your reading, read the short deck, and test yourself with three questions.</p><span class="t">About 15 minutes</span></a>
+    <a class="big-link" href="#during"><div class="n">2</div><h3>During class</h3><p>You are a teacher whose flipped course is struggling in all three phases. Diagnose, choose, and live with the consequences.</p><span class="t">About 20 minutes</span></a>
+    <a class="big-link" href="#after"><div class="n">3</div><h3>After class</h3><p>Reflect on what the game showed, what it simplified and what you would use.</p><span class="t">About 5 minutes</span></a>
+  </div>
+</section>
+
+<!-- BEFORE -->
+<section class="page" id="p-before">
+<style>
+.step{display:flex;gap:14px;align-items:baseline}
+.step b{font-family:var(--display);font-size:18px;background:var(--board);color:var(--board-ink);border-radius:8px;padding:2px 10px}
+textarea{width:100%;min-height:76px;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+textarea:focus{border-color:var(--accent);outline:none}
+label.q{display:block;font-weight:700;margin:16px 0 6px}
+.deck{position:relative}
+.deck-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--card);scrollbar-width:thin}
+.deck-track:focus-visible{outline-offset:4px}
+.slide{min-width:0;flex:0 0 100%;scroll-snap-align:start;padding:28px 28px 24px;display:flex;flex-direction:column;gap:16px;min-height:420px}
+.slide h3{font-size:clamp(22px,3.2vw,30px)}
+.slide .src{margin-top:auto;font-size:15px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.deck-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.deck-bar .count{font-weight:700;font-variant-numeric:tabular-nums}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.mini>div{background:var(--paper);border-radius:10px;padding:14px;border-left:6px solid var(--line)}
+.mini .k{font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.mini small{display:block;color:var(--muted);font-size:15px;margin-top:6px}
+.ph-b{border-left-color:var(--b)!important}.ph-d{border-left-color:var(--d)!important}.ph-a{border-left-color:var(--a)!important}
+.tw{width:100%;border-collapse:collapse;font-size:16px}
+.tw th{text-align:left;background:var(--board);color:var(--board-ink);padding:8px 10px}
+.tw td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw td:first-child{font-weight:700}
+.tablewrap{overflow-x:auto}
+.stat{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.stat .num{font-family:var(--display);font-size:64px;font-weight:700;color:var(--bad);line-height:1}
+.bul{margin:0;padding-left:20px;display:grid;gap:8px}
+.bul li span{color:var(--muted);font-size:15px;display:block}
+.qa{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px;margin-bottom:12px}
+.qa details{margin-top:10px}
+.qa summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.refs p{font-size:15px;margin:0 0 10px;padding-left:28px;text-indent:-28px;color:var(--muted)}
+</style>
+  <p class="eyebrow">Page 1 · Before class · about 15 minutes</p>
+  <h1>Prepare on your own</h1>
+  <p class="lead">Four short steps. This is the forethought, performance and reflection cycle you will read about, applied to the reading itself.</p>
+
+  <div class="sec">
+    <div class="step"><b>1</b><h2>Plan</h2></div>
+    <p class="sub">Write one or two sentences for each. Your answers stay in this browser, and you can copy them at the end.</p>
+    <label class="q" for="plan1">What do I already know about self-regulated learning or flipped classrooms?</label>
+    <textarea id="plan1" data-save="plan1"></textarea>
+    <label class="q" for="plan2">What is the one question I want this reading to answer?</label>
+    <textarea id="plan2" data-save="plan2"></textarea>
+    <label class="q" for="plan3">When will I read it, and will 15 minutes be enough?</label>
+    <textarea id="plan3" data-save="plan3"></textarea>
+  </div>
+
+  <div class="sec">
+    <div class="step"><b>2</b><h2>Read</h2></div>
+    <p class="sub">Twelve short slides. Swipe, use the buttons, or press the left and right arrow keys. Each slide names its source.</p>
+    <div class="deck">
+      <div class="deck-track" id="track" tabindex="0" aria-label="Reading slides"></div>
+      <div class="deck-bar">
+        <button class="btn alt" id="prev" type="button">Previous</button>
+        <span class="count" id="count" aria-live="polite">1 of 12</span>
+        <button class="btn" id="next" type="button">Next</button>
+      </div>
+    </div>
+    <details class="refs" style="margin-top:20px">
+      <summary style="cursor:pointer;font-weight:700">References (11)</summary>
+      <div style="margin-top:12px" id="refs"></div>
+    </details>
+  </div>
+
+  <div class="sec">
+    <div class="step"><b>3</b><h2>Check</h2></div>
+    <p class="sub">Answer in your own words first, then open the key points.</p>
+    <div class="qa"><b>1. Which SRL phase happens before class, and what does it include?</b>
+      <details><summary>Key points</summary><p style="margin-top:8px">Forethought: setting goals, planning, managing time and motivating yourself (Zimmerman, 2002).</p></details></div>
+    <div class="qa"><b>2. Why does moving a lecture to video not guarantee better learning?</b>
+      <details><summary>Key points</summary><p style="margin-top:8px">Many students do not complete the pre-class work, and the design of the whole course matters more than the flip itself (Kapur et al., 2022).</p></details></div>
+    <div class="qa"><b>3. Name one strength and one limit of the evidence on SRL support in flipped classrooms.</b>
+      <details><summary>Key points</summary><p style="margin-top:8px">Strength: supported flipping improved study behaviour or engagement in several studies. Limit: few studies, mostly self-report, little university-level evidence.</p></details></div>
+  </div>
+
+  <div class="sec">
+    <div class="step"><b>4</b><h2>Reflect</h2></div>
+    <label class="q" for="ref1">Did the reading answer your question? What surprised you, and what would you like to discuss in class?</label>
+    <textarea id="ref1" data-save="ref1"></textarea>
+    <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn" type="button" data-copy="plan1,plan2,plan3,ref1">Copy my answers</button>
+      <a class="btn" style="text-decoration:none" href="#during">Go to the class activity</a>
+    </div>
+    <p class="sub" id="copy-before" style="margin-top:10px" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- DURING -->
+<section class="page" id="p-during">
+<style>
+.board{background:var(--board);color:var(--board-ink);border-radius:18px;padding:24px}
+.board h2,.board h3{color:var(--board-ink)}
+.board .muted{color:#C6D3CC}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
+.rules div{background:rgba(255,255,255,.08);border-radius:12px;padding:14px}
+.rules b{display:block;font-family:var(--display);font-size:20px;color:var(--chalk)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+@media (max-width:520px){.nums{grid-template-columns:repeat(5,1fr);gap:6px}}
+.nums button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:14px 0;font-family:var(--display);font-size:24px;font-weight:700}
+.nums button:hover{border-color:var(--accent)}
+.hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--board);color:var(--board-ink);border-radius:14px;padding:12px 16px;position:sticky;top:8px;z-index:3}
+.hud .res{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.hud .tok{display:flex;gap:6px;align-items:center}
+.coin{width:22px;height:22px;border-radius:50%;background:var(--chalk);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.coin.off{background:transparent;border:2px dashed #7C938A;box-shadow:none}
+.hud b{font-variant-numeric:tabular-nums}
+.who{font-weight:700}
+.prob{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+.pcard{background:var(--card);color:var(--ink);border-radius:12px;padding:16px;border-top:8px solid var(--line)}
+.pcard .pn{font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.pcard.b{border-top-color:var(--b)}.pcard.b .pn{color:var(--b)}
+.pcard.d{border-top-color:var(--d)}.pcard.d .pn{color:var(--d)}
+.pcard.a{border-top-color:var(--a)}.pcard.a .pn{color:var(--a)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;background:var(--ink);border-radius:6px;transition:width .6s}
+.meter.new i{background:var(--good)}
+.mlabel{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px}
+.tcol h3{font-size:18px;padding-bottom:6px;margin-bottom:8px;border-bottom:4px solid var(--line)}
+.tcol.b h3{border-color:var(--b);color:var(--b)}.tcol.d h3{border-color:var(--d);color:var(--d)}.tcol.a h3{border-color:var(--a);color:var(--a)}
+.tcol .stack{display:grid;gap:10px}
+.tool{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.tool:hover:not([disabled]){border-color:var(--accent)}
+.tool[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--chalk)}
+.tool[disabled]{opacity:.5;cursor:not-allowed}
+.tool b{display:block}
+.tool span{display:block;font-size:15px;color:var(--muted)}
+.tool .cost{margin-top:6px;font-size:14px;font-weight:700;color:var(--ink)}
+.tool .owned{color:var(--good)}
+.lim{background:rgba(242,201,76,.16);border-left:6px solid var(--chalk);border-radius:8px;padding:10px 14px;margin-top:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.effect{display:grid;gap:10px;margin-top:12px}
+.effect .e{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tagp{display:inline-block;font-size:13px;font-weight:700;border-radius:20px;padding:1px 10px;margin:4px 6px 0 0;border:2px solid currentColor}
+.tagp.b{color:var(--b)}.tagp.d{color:var(--d)}.tagp.a{color:var(--a)}.tagp.none{color:var(--muted)}
+.twist{background:var(--card);border:2px dashed var(--bad);border-radius:14px;padding:16px;margin-top:16px}
+.twist b{color:var(--bad)}
+.deb{display:grid;gap:10px;margin-top:12px}
+.deb p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.case{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:640px){.case{grid-template-columns:1fr}}
+.facts{margin:8px 0 0 18px;padding:0}.facts li{margin:4px 0}
+.qt{border-left:4px solid var(--chalk);padding:2px 12px;margin:8px 0;font-style:italic;color:#C6D3CC}
+.dxs{display:grid;gap:8px;margin-top:12px}
+.dxs .tool b{font-weight:600}
+.gg{display:inline-flex;align-items:center;gap:8px}
+.gbar{display:inline-block;width:70px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;vertical-align:middle}
+.gbar i{display:block;height:100%;background:var(--chalk)}
+.gbar.over i{background:#FF8A7A}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+.gcard{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.gcard .gbar{width:100%;height:10px}
+.logs{display:grid;gap:8px;margin-top:12px}
+.logi{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:8px;padding:10px 14px}
+.logi.bad{border-left-color:var(--bad)}.logi.good{border-left-color:var(--good)}
+.stp{display:inline-block;font-weight:700;font-size:14px;border:2px solid currentColor;border-radius:20px;padding:1px 10px}
+.stp.hold{color:var(--good)}.stp.frag{color:var(--d)}.stp.fail{color:var(--bad)}
+@media (max-width:640px){.hud{position:static}}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
+.fcard{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;align-content:start}
+.fcard .cost{font-size:14px;color:var(--muted)}
+.fbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fbtn{font:inherit;font-size:15px;font-weight:600;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:20px;padding:4px 12px;cursor:pointer}
+.fbtn:hover:not(:disabled){background:var(--ink);color:var(--card)}
+.fbtn:disabled{opacity:.4;cursor:not-allowed}
+.evl{display:grid;gap:6px;margin-top:8px}
+.evi{background:rgba(255,255,255,.1);border-radius:8px;padding:6px 10px;font-size:16px}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:12px;padding:1px 8px;margin:4px 4px 0 0;border:2px solid currentColor}
+.chip.fit{color:var(--good)}.chip.part{color:var(--d)}.chip.sug{color:var(--ink)}
+.ownedcard{background:rgba(0,0,0,.05);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.cost.owned{color:var(--good);font-weight:700}
+.retire{font:inherit;font-size:14px;background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;justify-self:start;padding:0}
+.howto{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;margin-top:16px}
+.ledger{margin-top:10px;font-size:15px}.ledger summary{cursor:pointer;font-weight:700}
+.ledger ul{margin:6px 0 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.ledger b.up{color:#7FE0A8}.ledger b.dn{color:#FF8A7A}.ledger b.zero{color:var(--muted)}
+details.fac{margin-top:14px}
+details.fac summary{cursor:pointer;font-weight:700;color:var(--accent)}
+</style>
+  <p class="eyebrow">Page 2 · During class · about 20 minutes</p>
+  <h1>Fix the flip</h1>
+  <p class="lead">You are a teacher. Your flipped course is struggling in all three phases, and nothing is as simple as it looks. Diagnose, choose your supports, and live with the consequences over several weeks.</p>
+
+  <div class="board sec" style="margin-top:28px">
+    <h2>How it works</h2>
+    <div class="rules">
+      <div><b>Six weeks</b>You launch in week 1 and keep adjusting. Fixing one problem often reveals the next.</div>
+      <div><b>Find out first</b>Interview a student, run a survey, or ask colleagues. Knowing the cause makes the right support stronger.</div>
+      <div><b>Tokens, hours, load, morale</b>You get tokens every week, and a budget boost every second week. Teacher hours reset weekly. Students have limited capacity.</div>
+      <div><b>Random problems</b>A random problem hits after launch, and random events arrive later. Quick fixes can backfire.</div>
+    </div>
+    <p class="muted" style="margin-top:14px">The numbers are invented to make trade-offs visible. They stand for study behaviour, not grades. Student load, teacher hours and morale are our own additions: the readings show low completion and limited evidence, but they do not measure these directly.</p>
+    <details class="fac"><summary style="color:var(--chalk)">Notes for the facilitator</summary>
+      <p class="muted" style="margin-top:8px">Give each participant one number from 1 to 10 (pairs work if the group is bigger). Allow about 20 minutes of play (add ?weeks=4 to the link for a shorter game), then 3–5 minutes of pair talk: find someone with a different number and compare which phase each of you protected first and what backfired. The game rewards diagnosis and fit, and shows that quick fixes can cost later. Remind the group that the numbers are invented.</p></details>
+  </div>
+
+  <div class="sec" id="game"></div>
+</section>
+
+<!-- AFTER -->
+<section class="page" id="p-after">
+  <p class="eyebrow">Page 3 · After class · about 5 minutes</p>
+  <h1>What did the game show you?</h1>
+  <p class="lead">Reflection is the last phase of the cycle, and it feeds the next plan. Answer in a few lines.</p>
+  <div class="sec">
+    <label class="q" for="aft1">In your scenario, which phase was hardest to fix, and why?</label>
+    <textarea id="aft1" data-save="aft1"></textarea>
+    <label class="q" for="aft2">What did your most useful support cost in tokens and hours? Would that be realistic in a course you know?</label>
+    <textarea id="aft2" data-save="aft2"></textarea>
+    <label class="q" for="aft3">What did the game simplify? Think about the evidence: mixed results, self-report, effects on grades.</label>
+    <textarea id="aft3" data-save="aft3"></textarea>
+    <label class="q" for="aft4">One support I would actually use, and one I would not.</label>
+    <textarea id="aft4" data-save="aft4"></textarea>
+  </div>
+  <div class="sec">
+    <h2>Exit ticket</h2>
+    <label class="q" for="aft5">One thing I will try, and one point that is still muddy.</label>
+    <textarea id="aft5" data-save="aft5"></textarea>
+  </div>
+  <div class="sec">
+    <h2>Talk it over</h2>
+    <p class="sub">Pick one statement and say whether you agree. Two minutes with a neighbour.</p>
+    <div class="grid3">
+      <div class="card">A flipped course without SRL support is still better than a lecture.</div>
+      <div class="card">A Plan B for unprepared students is realistic in my context.</div>
+      <div class="card">Supports should be short, even if they are less effective.</div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <button class="btn" type="button" data-copy="aft1,aft2,aft3,aft4,aft5" data-out="copy-after">Copy my answers</button>
+    <a class="btn alt" style="text-decoration:none" href="#home">Back to start</a>
+  </div>
+  <p class="sub" id="copy-after" style="margin-top:10px" aria-live="polite"></p>
+</section>
+
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function store(k,v){try{if(v===undefined)return localStorage.getItem('ftf-'+k);localStorage.setItem('ftf-'+k,v)}catch(e){return null}}
+
+/* ---------- routing ---------- */
+const ROUTES=['home','before','during','after'];
+function route(){
+  let h=(location.hash||'#home').slice(1); if(!ROUTES.includes(h)) h='home';
+  $$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+h));
+  $$('[data-nav]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.nav===h));
+  $$('[data-nav]').forEach(a=>{ if(a.dataset.nav===h) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- saved text areas and copy ---------- */
+$$('textarea[data-save]').forEach(t=>{const v=store(t.dataset.save); if(v) t.value=v; t.addEventListener('input',()=>store(t.dataset.save,t.value));});
+$$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const ids=b.dataset.copy.split(','), out=$('#'+(b.dataset.out||'copy-before'));
+  const text=ids.map(id=>{const t=$('#'+id); const q=$('label[for="'+id+'"]'); return (q?q.textContent+'\n':'')+(t.value||'(no answer)')}).join('\n\n');
+  try{ await navigator.clipboard.writeText(text); out.textContent='Copied. Paste it into Canvas.'; }
+  catch(e){ out.innerHTML='Copying was blocked. Select the text below and copy it yourself.<textarea readonly style="margin-top:8px;min-height:140px"></textarea>'; const ta=$('textarea',out); ta.value=text; ta.focus(); ta.select(); }
+}));
+
+/* ---------- reading deck ---------- */
+const SL=[
+{t:'Flipped learning only works if students can prepare alone',b:`<div class="mini"><div class="ph-b"><div class="k">Before class</div><b>Content comes first</b><small>Students meet new material as videos or readings.</small></div><div class="ph-d"><div class="k">In class</div><b>Time goes to active work</b><small>Discussion, problem-solving, tests and feedback.</small></div><div><div class="k">The catch</div><b>Students work alone</b><small>They must set goals, manage time and notice what they do not understand, with no teacher beside them.</small></div></div>`,s:'Hew et al. (2021)'},
+{t:'Two ideas to hold together',b:`<div class="mini"><div><div class="k">Flipped classroom</div><b>New content before class</b><small>Class time is used for active learning: discussion, problem-solving and feedback. (Hew et al., 2021)</small></div><div><div class="k">Self-regulated learning (SRL)</div><b>Learners plan, monitor and reflect</b><small>They manage their own learning in three phases. (Zimmerman, 2002)</small></div></div><p><b>Our question:</b> how can teachers support SRL in flipped courses?</p>`,s:'Hew et al. (2021); Zimmerman (2002)'},
+{t:'The SRL cycle has three phases',b:`<div class="mini"><div class="ph-b"><div class="k">Phase 1</div><b>Forethought</b><small>Set goals, plan, motivate yourself.</small></div><div class="ph-d"><div class="k">Phase 2</div><b>Performance</b><small>Work on the task, monitor understanding, use strategies, ask for help.</small></div><div class="ph-a"><div class="k">Phase 3</div><b>Self-reflection</b><small>Judge how it went and adapt your strategies.</small></div></div><p>It is a cycle: reflection at the end of one task shapes the plan for the next.</p>`,s:'Zimmerman (2002)'},
+{t:'Each flipped stage matches an SRL phase',b:`<div class="tablewrap"><table class="tw"><tr><th>Stage</th><th>SRL phase</th><th>What students do</th><th>What the teacher can provide</th></tr><tr><td>Before class</td><td>Forethought</td><td>Set goals, plan time, stay motivated</td><td>Learning objectives, guiding questions, checklists</td></tr><tr><td>During class</td><td>Performance</td><td>Monitor understanding, use strategies, seek help</td><td>Feedback, active tasks, peer interaction</td></tr><tr><td>After class</td><td>Self-reflection</td><td>Evaluate learning, adapt strategies</td><td>Reflection prompts, journals, next-step planning</td></tr></table></div><p style="color:var(--muted);font-size:16px">A simplification: students also plan and monitor inside every stage, and reflection feeds the next round of planning.</p>`,s:'Zimmerman (2002); Liu et al. (2024)'},
+{t:'What flipping offers',b:`<div class="mini"><div><div class="k">1</div><b>More active class time</b><small>Moving information out of class frees time for tests, discussion, case studies and group problem-solving.</small></div><div><div class="k">2</div><b>Self-paced preparation</b><small>Students read or watch at their own pace and meet the material again in class.</small></div><div><div class="k">3</div><b>Reusable resources</b><small>Start-up effort is high, but materials can be reused in later semesters.</small></div></div>`,s:'Hew et al. (2021)'},
+{t:'SRL support seems to help',b:`<div class="mini"><div><div class="k">University flipped course</div>A dashboard plus a reflection tool raised SRL skills, engagement and performance.<small>Yoon et al. (2021)</small></div><div><div class="k">MOOC-based flipped course</div>Scaffolded SRL strategies improved time management and engagement. No difference in achievement.<small>Pérez-Sanagustín et al. (2021)</small></div><div><div class="k">University EFL writing</div>The SRL group improved, with little change in motivation. 51 students.<small>Pamuk &amp; Alagözlü (2024)</small></div><div><div class="k">School-level experiment</div>Flipping with SRL support beat flipping without it, which did not differ from traditional teaching.<small>Wiesner et al. (2026)</small></div></div><p><b>Pattern:</b> support improves study behaviour more clearly than grades.</p>`,s:'As cited on each card'},
+{t:'Flipping does not work automatically',b:`<div class="stat"><div class="num">30–40%</div><div>of students completed the pre-class work in the studies reviewed. <span style="color:var(--muted)">(Kapur et al., 2022)</span></div></div><ul class="bul"><li>Design, not the flip itself, produces results. Many courses only move the lecture to video. <span>Kapur et al. (2022)</span></li><li>Autonomy is promised, but it should be designed and checked, not assumed. <span>Galindo-Domínguez &amp; Bezanilla (2025)</span></li><li>Preparing materials costs time. Only 15% of 290 European universities found flipping fully useful. <span>Gaebel &amp; Zhang (2018), in Hew et al. (2021)</span></li><li>A trial with 1,328 students found flipping widened achievement gaps between groups. <span>Setren et al. (2019), in Hew et al. (2021)</span></li><li>Short prompts alone are not enough: students need practice with strategies. <span>Wiesner et al. (2026)</span></li></ul>`,s:'As cited in each point'},
+{t:'The evidence is thinner than it looks',b:`<div class="mini"><div><b>Few studies</b><small>Little research focuses on SRL in flipped classrooms. (Rasheed et al., 2020)</small></div><div><b>Mixed results</b><small>Findings differ for performance and SRL. (Liu et al., 2024)</small></div><div><b>Self-report</b><small>SRL is mostly measured by questionnaires. (Silverajah et al., 2022)</small></div><div><b>Small samples</b><small>For example, 51 students in the EFL writing study. (Pamuk &amp; Alagözlü, 2024)</small></div><div><b>Extra development time</b><small>Flipped groups often receive more development time. (Kapur et al., 2022)</small></div><div><b>Transfer untested</b><small>The only three-condition experiment we found is at school level. (Wiesner et al., 2026)</small></div></div>`,s:'As cited on each card'},
+{t:'Small supports a teacher can design',b:`<div class="tablewrap"><table class="tw"><tr><th>When</th><th>Support</th><th>Example</th></tr><tr><td>Before class</td><td>Short planning prompt, clear focus, time estimate</td><td>“What is my goal for this reading? About how long will it take?”</td></tr><tr><td>During the task</td><td>A few self-check questions</td><td>“Can I explain this in my own words? What will I do if not?”</td></tr><tr><td>After class</td><td>Short reflection</td><td>“What worked in how I prepared? What will I change?”</td></tr><tr><td>Start of class</td><td>Quick opening check and a Plan B</td><td>A 3-question poll, plus a catch-up card for students who did not prepare</td></tr></table></div>`,s:'Liu et al. (2024); Yoon et al. (2021)'},
+{t:'Four design principles',b:`<div class="mini"><div><div class="k">1</div><b>Design beats the flip</b><small>Do not simply move the lecture to video. (Kapur et al., 2022)</small></div><div><div class="k">2</div><b>Promise habits, not grades</b><small>Expect better study habits and engagement, not guaranteed marks. (Pérez-Sanagustín et al., 2021)</small></div><div><div class="k">3</div><b>Keep supports short</b><small>Preparing materials is costly for teachers. (Hew et al., 2021)</small></div><div><div class="k">4</div><b>Check, do not assume</b><small>Use simple indicators, because self-report alone is weak. (Silverajah et al., 2022)</small></div></div>`,s:'As cited on each card'},
+{t:'Summary: three points to take with you',b:`<ul class="bul" style="font-size:20px"><li>Flipping can free class time for active learning, but it does not guarantee that students prepare or learn more.</li><li>SRL support improves study behaviour and engagement more clearly than grades.</li><li>The evidence is mixed, often self-reported and thin for universities, so claims should be careful.</li></ul>`,s:'Sections above'},
+{t:'Ready for class',b:`<p style="font-size:20px">In class you will be a teacher with a flipped course that has problems in all three phases. You will have a limited toolbox: choose supports that fit the problem and the hours you have.</p><p><a class="btn" style="text-decoration:none;display:inline-block" href="#during">Go to the class activity</a></p>`,s:'Next: page 2'}
+];
+const REFS=[
+'Galindo-Domínguez, H., & Bezanilla, M.-J. (2025). A critical systematic review of the impact of the flipped classroom methodology on university students’ autonomy. <i>Trends in Higher Education, 4</i>(2), Article 22. https://doi.org/10.3390/higheredu4020022',
+'Hew, K. F., Bai, S., Huang, W., Dawson, P., Du, J., Huang, G., Jia, C., & Thankrit, K. (2021). On the use of flipped classroom across various disciplines: Insights from a second-order meta-analysis. <i>Australasian Journal of Educational Technology, 37</i>(2), 132–151. https://doi.org/10.14742/ajet.6475',
+'Kapur, M., Hattie, J., Grossman, I., & Sinha, T. (2022). Fail, flip, fix, and feed: Rethinking flipped learning: A review of meta-analyses and a subsequent meta-analysis. <i>Frontiers in Education, 7</i>, Article 956416. https://doi.org/10.3389/feduc.2022.956416',
+'Liu, L., Hew, K. F., & Du, J. (2024). Design principles for supporting self-regulated learning in flipped classrooms: A systematic review. <i>International Journal of Educational Research, 124</i>, Article 102319. https://doi.org/10.1016/j.ijer.2024.102319',
+'Pamuk, İ., & Alagözlü, N. (2024). A study on self-regulated learning in a flipped classroom model of EFL writing instruction. <i>Bartın University Journal of Faculty of Education, 13</i>(1), 120–133. https://doi.org/10.14686/buefad.1131031',
+'Pérez-Sanagustín, M., Sapunar-Opazo, D., Pérez-Álvarez, R., Hilliger, I., Bey, A., Maldonado-Mahauad, J., & Baier, J. (2021). A MOOC-based flipped experience: Scaffolding SRL strategies improves learners’ time management and engagement. <i>Computer Applications in Engineering Education, 29</i>(4), 750–768. https://doi.org/10.1002/cae.22337',
+'Rasheed, R. A., Kamsin, A., Abdullah, N. A., Kakudi, H. A., Ali, A. S., Musa, A. S., & Yahaya, A. S. (2020). Self-regulated learning in flipped classrooms: A systematic literature review. <i>International Journal of Information and Education Technology, 10</i>(11), 848–853. https://doi.org/10.18178/ijiet.2020.10.11.1469',
+'Silverajah, V. S. G., Wong, S. L., Govindaraj, A., Md. Khambari, M. N., Rahmat, R. W. O. K., & Mohd Deni, A. R. (2022). A systematic review of self-regulated learning in flipped classrooms: Key findings, measurement methods, and potential directions. <i>IEEE Access, 10</i>, 20270–20294. https://doi.org/10.1109/ACCESS.2022.3143857',
+'Wiesner, P., Krauss, S., Stegmüller, N., & Binder, K. (2026). Is flipped classroom really superior? Questioning the flip in K-12 teaching. <i>Frontiers in Education, 11</i>, Article 1741733. https://doi.org/10.3389/feduc.2026.1741733',
+'Yoon, M., Hill, J., & Kim, D. (2021). Designing supports for promoting self-regulated learning in the flipped classroom. <i>Journal of Computing in Higher Education, 33</i>(2), 398–418. https://doi.org/10.1007/s12528-021-09269-z',
+'Zimmerman, B. J. (2002). Becoming a self-regulated learner: An overview. <i>Theory Into Practice, 41</i>(2), 64–70. https://doi.org/10.1207/s15430421tip4102_2',
+];
+(function deck(){
+  const tr=$('#track'); tr.innerHTML=SL.map((s,i)=>`<article class="slide" aria-label="Slide ${i+1} of ${SL.length}"><h3>${s.t}</h3>${s.b}<div class="src">Source: ${s.s}</div></article>`).join('');
+  $('#refs').innerHTML=REFS.map(r=>`<p>${r}</p>`).join('');
+  const cnt=$('#count'); const idx=()=>Math.round(tr.scrollLeft/tr.clientWidth);
+  const go=i=>{i=Math.max(0,Math.min(SL.length-1,i)); tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});};
+  tr.addEventListener('scroll',()=>{cnt.textContent=(idx()+1)+' of '+SL.length;});
+  $('#prev').addEventListener('click',()=>go(idx()-1)); $('#next').addEventListener('click',()=>go(idx()+1));
+  tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(idx()+1)} if(e.key==='ArrowLeft'){e.preventDefault();go(idx()-1)}});
+  cnt.textContent='1 of '+SL.length;
+})();
+
+/* ---------- game data ---------- */
+const PH={b:{n:'Before class',s:'Forethought',m:'came prepared'},d:{n:'During class',s:'Performance',m:'took part actively'},a:{n:'After class',s:'Self-reflection',m:'followed up'}};
+const PHS=['b','d','a'];
+const ROOT={
+goal:`Planning: students set no goals and manage their time badly`,
+strat:`Strategy: they don’t know how to learn from this kind of task`,
+design:`Design: the material or the class task itself is the problem`,
+access:`Access: time, devices or other practical barriers`,
+motiv:`Value: they don’t see the point`,
+mon:`Monitoring: nobody can tell who is struggling`,
+help:`Help-seeking: students stay silent and don’t support each other`,
+refl:`Reflection: nobody looks back at what worked`};
+const ROOTN=k=>ROOT[k].split(':')[0];
+/* k tokens, h prep hours (this week only), u upkeep hours every later week, l student load, m morale, t = root causes addressed (1 strong, .5 partial), vis = visible number rises on the surface, bump = small real rise */
+const ACT=[
+{id:'PP',p:'b',n:'Planning prompt',d:'Students write a goal and a time estimate before they start.',k:1,h:1,u:0,l:4,m:1,t:{goal:1,access:.5,motiv:.5},why:'Planning is the forethought phase of the SRL cycle. Short planning prompts are among the before-class supports suggested in the research (Liu et al., 2024).'},
+{id:'FQ',p:'b',n:'Clear focus and guiding questions',d:'Tell students what to look for in the video or reading.',k:1,h:2,u:0,l:3,m:2,t:{strat:1,design:.5,motiv:.5},why:'A clear focus and guiding questions are suggested before-class supports (Liu et al., 2024).'},
+{id:'SM',p:'b',n:'Shorter, chunked material',d:'Cut the video into short parts with a task after each.',k:2,h:3,u:0,l:-8,m:4,t:{design:1,access:1},why:'Design, not the flip itself, produces results (Kapur et al., 2022). Re-editing material takes real time.'},
+{id:'MF',p:'b',n:'Mobile-friendly, downloadable materials',d:'Students can prepare on a phone, offline, in short gaps.',k:1,h:2,u:0,l:-2,m:2,t:{access:1,design:.5},why:'Students can only prepare if they can reach the material. Only 30–40% completed pre-class work in the studies reviewed (Kapur et al., 2022). Access is one possible reason, which those studies did not test.'},
+{id:'LA',p:'b',n:'Show what the preparation is for',d:'Explain how the task feeds the class activity and the assessment.',k:1,h:1,u:0,l:1,m:2,t:{motiv:1,goal:.5},why:'Autonomy should be designed, not assumed (Galindo-Domínguez & Bezanilla, 2025). Showing purpose is our inference from the reading’s advice to promise habits, not grades.'},
+{id:'TR',p:'b',n:'Track completion',d:'A simple indicator of who did the preparation.',k:1,h:1,u:1,l:2,m:-4,t:{mon:1},why:'Check preparation with simple indicators instead of assuming it (Silverajah et al., 2022; Galindo-Domínguez & Bezanilla, 2025).'},
+{id:'VS',p:'b',n:'Teach a strategy for watching',d:'Practise pausing, noting and testing yourself while watching.',k:1,h:2,u:0,l:6,m:0,t:{strat:1},why:'Students need practice with strategies for learning from video, not only prompts (Wiesner et al., 2026).'},
+{id:'QZ',p:'b',n:'Graded pre-class quiz',d:'A short quiz that counts toward the course mark.',k:1,h:2,u:2,l:12,m:-8,t:{mon:.5},vis:22,bump:8,why:'A graded quiz is a quick way to push completion. The reading says to promise habits, not grades, and to design autonomy rather than assume it (Galindo-Domínguez & Bezanilla, 2025). This exact effect is not tested in the readings, so the game treats it as a fast but risky move.'},
+{id:'OC',p:'d',n:'Opening check',d:'A 3-question poll at the start of class.',k:1,h:1,u:1,l:2,m:0,t:{mon:1,help:.5},why:'A quick opening check shows who prepared and where the gaps are (Liu et al., 2024).'},
+{id:'PB',p:'d',n:'Plan B for the unprepared',d:'A one-page catch-up card so nobody is stuck.',k:1,h:2,u:0,l:0,m:4,t:{access:1,motiv:.5},why:'Only 30–40% completed pre-class work in the studies reviewed (Kapur et al., 2022), so some students will arrive unprepared.'},
+{id:'SC',p:'d',n:'Self-check questions',d:'A few “do I understand?” questions inside the task.',k:1,h:1,u:0,l:3,m:1,t:{mon:1,strat:.5},why:'Self-check questions support monitoring during the task (Yoon et al., 2021).'},
+{id:'HP',p:'d',n:'Help-seeking routine',d:'Ask two peers first, then the teacher.',k:1,h:1,u:0,l:1,m:2,t:{help:1},why:'Seeking help is part of the performance phase (Zimmerman, 2002).'},
+{id:'AQ',p:'d',n:'Anonymous question channel',d:'Students ask or vote on questions without speaking up.',k:1,h:1,u:1,l:1,m:2,t:{help:1,mon:.5},why:'Seeking help is part of the performance phase (Zimmerman, 2002). An anonymous channel lowers the cost of asking (our inference).'},
+{id:'FB',p:'d',n:'Peer-feedback protocol',d:'Give students criteria and a format for useful feedback.',k:1,h:2,u:1,l:5,m:2,t:{help:1,strat:.5},why:'Short prompts alone are not enough: students need practice with strategies (Wiesner et al., 2026). The same logic applies to peer feedback (our inference).'},
+{id:'WE',p:'d',n:'Worked example, then try it',d:'Show one solved example, then students try a similar one.',k:1,h:2,u:0,l:3,m:1,t:{strat:1,design:.5},why:'Students need practice with strategies, not only prompts (Wiesner et al., 2026). A worked example models one (our inference).'},
+{id:'AT',p:'d',n:'Application task that needs the preparation',d:'Redesign class time so students use what they prepared.',k:2,h:3,u:1,l:6,m:5,t:{design:1,motiv:.5},why:'Design, not the flip itself, produces results (Kapur et al., 2022). Class time should build on the preparation, not repeat it.'},
+{id:'RS',p:'d',n:'Re-explain the video in class',d:'Spend the first 15 minutes summarising it.',k:1,h:1,u:1,l:0,m:2,t:{},vis:22,bump:8,why:'Many courses only move the lecture to video (Kapur et al., 2022). Re-explaining it in class repeats the lecture and tells students they can skip the preparation.'},
+{id:'RP',p:'a',n:'Short reflection',d:'A two-minute prompt: what worked, what will I change?',k:1,h:1,u:0,l:3,m:1,t:{refl:1,goal:.5},why:'A short reflection supports the self-reflection phase (Liu et al., 2024).'},
+{id:'NS',p:'a',n:'Journal and next-step plan',d:'Students plan the next week from this one.',k:1,h:2,u:0,l:6,m:1,t:{goal:1,refl:.5,motiv:.5},why:'Reflection feeds the next forethought phase, which closes the cycle (Zimmerman, 2002).'},
+{id:'RO',p:'a',n:'Retrieval opener next class',d:'Start the next class with 3 questions on last week.',k:1,h:1,u:1,l:2,m:0,t:{mon:1,refl:.5},why:'A quick check of what students remember shows them and you what stuck (see the self-check supports in Yoon et al., 2021).'},
+{id:'SB',p:'a',n:'Study buddy for follow-up',d:'Pairs agree one thing to review together each week.',k:1,h:1,u:0,l:2,m:3,t:{motiv:1,goal:.5},why:'Peers can support planning and follow-up (Zimmerman, 2002). The pairing is our inference.'},
+{id:'DB',p:'a',n:'Progress dashboard',d:'Students see their own progress data.',k:2,h:3,u:1,l:5,m:0,t:{mon:1,refl:.5,motiv:.5},why:'A dashboard plus a reflection tool helped in one study, but it was technology-based and costly (Yoon et al., 2021).'},
+{id:'GD',p:'a',n:'Graded reflection',d:'Reflections count toward the course mark.',k:1,h:1,u:2,l:8,m:-6,t:{},vis:22,bump:8,why:'The reading says to promise habits, not grades. A graded reflection can produce reflections without reflecting (see the design principles in the reading).'}
+];
+const AID=Object.fromEntries(ACT.map(a=>[a.id,a]));
+/* actions that find things out or bring in help. They resolve at once. */
+const FIND={
+IV:{n:'Interview a student',d:'Talk to one student about this phase to learn what gets in the way.',k:1,h:1,ph:true},
+MN:{n:'Ask a mentor',d:'An experienced colleague narrows the cause to two candidates.',k:1,h:1,ph:true},
+PR:{n:'Ask a peer teacher',d:'A colleague who ran a similar course suggests two supports. Colleagues can be wrong.',k:1,h:1,ph:true},
+SV:{n:'Survey all students',d:'A short survey on all three phases: shows the top two causes and how many students named each.',k:2,h:2,l:3},
+TA:{n:'Borrow a teaching assistant',d:'Gives you 3 extra teacher hours this week.',k:2,h:0}
+};
+const tokOf=ids=>ids.reduce((x,id)=>x+AID[id].k,0), hoursOf=ids=>ids.reduce((x,id)=>x+AID[id].h,0), loadOf=ids=>ids.reduce((x,id)=>x+AID[id].l,0), upkeepOf=ids=>ids.reduce((x,id)=>x+(AID[id].u||0),0);
+
+/* Each case: all three phases fail. p[ph]: s symptom, v start %, r true root, r2 second root, nx root that appears once r is fixed,
+   nxt the new symptom, dx four choices for the diagnosis, clue costs 1 hour. mods = case-specific backfires and boosts. ev = week-2 event. */
+const SC=[
+{t:`The 50-minute lecture video`,c:`Law · 60 second-years · weekly seminar`,tok:5,hrs:8,cap:26,l0:18,mor:55,
+ con:[`You share this module with two other courses, so your preparation time is tight.`,`The course is 100% final exam; nothing is graded during term.`],
+ facts:[`Weekly video: 50 minutes, recorded from last year’s lecture.`,`Completion: 40% opened it, 25% watched to the end.`,`The first 20 minutes of each seminar are a recap of the video.`],
+ q:[`“I watch it on double speed the night before the exam.”`,`“The seminar just repeats the video.”`],
+ p:{b:{s:`Only a quarter finish the video.`,v:25,r:'design',r2:'goal',nx:'strat',nxt:`Students now watch it, but say: “I watched it and still don’t know what mattered.”`,dx:['design','motiv','goal','strat'],clue:`Viewing logs show most students stop between minute 12 and 20.`},
+    d:{s:`The seminar repeats the video. Prepared students are bored and the rest stay passive.`,v:35,r:'design',r2:'mon',nx:'mon',nxt:`Discussion is livelier, but you can’t tell who misunderstands the key ideas.`,dx:['design','help','motiv','mon'],clue:`About two thirds of seminar time is the teacher talking.`},
+    a:{s:`Students cram before the final exam. Nobody reviews week by week.`,v:30,r:'goal',r2:'refl',nx:'refl',nxt:`Students now plan reviews, but repeat the same mistakes because they never check what worked.`,dx:['goal','refl','mon','access'],clue:`Only 8 of 60 students could say what they studied in the previous two weeks.`}},
+ mods:[{id:'QZ',m:-3,note:`In a course with one final exam, a graded quiz felt like a trap. Students learned to game it.`}],},
+
+{t:`A lecture hall of first-years`,c:`Introductory biology · 120 first-years · lecture hall`,tok:5,hrs:7,cap:24,l0:14,mor:55,
+ con:[`One teacher, no assistant. You cannot mark individual work.`,`Many students are new to university.`],
+ facts:[`Video: 18 minutes. 36 of 120 opened it, mostly on the day of class.`,`The same eight students speak, mostly from the front rows.`,`The first marked quiz arrives in week 6. The first test is in week 7.`],
+ q:[`“I didn’t know what I was supposed to do before class.”`,`“I’m not going to speak in front of 120 people.”`],
+ p:{b:{s:`Only 30% opened the video, and nobody knows who prepared.`,v:30,r:'goal',r2:'mon',nx:'strat',nxt:`More students press play, but they skim and cannot say what mattered.`,dx:['goal','design','mon','motiv'],clue:`Students who opened the video did so on the day of class, not before.`},
+    d:{s:`Discussion reaches only the front rows, and half the room is lost.`,v:35,r:'mon',r2:'help',nx:'help',nxt:`You can now see who is lost, but they still don’t ask for help in a hall of 120.`,dx:['mon','help','design','access'],clue:`From the front of the hall you cannot see which students are lost.`},
+    a:{s:`Feedback arrives too late. Students leave unsure what to review.`,v:30,r:'mon',r2:'refl',nx:'refl',nxt:`Students get quicker feedback, but don’t use it to change how they study.`,dx:['mon','goal','refl','motiv'],clue:`The marked quiz arrives one week before the first test.`}},
+ mods:[{id:'HP',un:['OC'],d:{d:-4},note:`In a hall of 120, a help routine did not start without something that shows who is lost.`},{id:'DB',d:{a:4},good:true,note:`A dashboard scales to 120 students without extra marking.`}],},
+
+{t:`The evening class`,c:`Adult education · 30 students working full-time · two evenings a week`,tok:5,hrs:7,cap:16,l0:12,mor:50,
+ con:[`Some students have no quiet time or stable internet at home.`,`You cannot add class time.`],
+ facts:[`35% prepared. Most say “no time” or “no device”.`,`Attendance fell from 30 to 21 students over six weeks.`,`Most students say they only have time on Sundays.`],
+ q:[`“I get home at 8. I can’t watch an hour of video.”`,`“Everyone else seems to understand already. I feel behind.”`],
+ p:{b:{s:`Only 35% prepared. Most mention time and devices, not lack of interest.`,v:35,r:'access',r2:'goal',nx:'goal',nxt:`Students with time now prepare, but plan badly and leave it to Sunday night.`,dx:['access','motiv','strat','goal'],clue:`Students who prepared did it on their phones on public transport.`},
+    d:{s:`Prepared students move ahead. The rest fall silent, and some stop coming.`,v:35,r:'motiv',r2:'help',nx:'help',nxt:`Fewer students feel left behind, but the unprepared still don’t ask for help.`,dx:['motiv','mon','help','design'],clue:`The students who stop attending are mostly the ones who did not prepare.`},
+    a:{s:`Students rarely review before the next session.`,v:30,r:'goal',r2:'refl',nx:'refl',nxt:`Short reviews happen, but students don’t check whether they worked.`,dx:['goal','access','refl','mon'],clue:`Students who set a weekly 20-minute slot kept up much better.`}},
+ mods:[{id:'TR',m:-6,note:`Tracking felt like policing to adults who juggle shifts and family.`},{id:'DB',d:{a:-10},note:`Several students could not open a dashboard: no stable internet at home.`}],},
+
+{t:`Maths in a school`,c:`Secondary school · 15-year-olds · 30 students`,tok:5,hrs:7,cap:26,l0:16,mor:55,
+ con:[`School policy: homework must be recorded.`,`Parents expect visible grades.`],
+ facts:[`Video: 12 minutes. Most students press play.`,`Half the class cannot start the tasks.`,`Only 20% of homework is checked.`],
+ q:[`“I watched it but I was on my phone.”`,`“I thought I understood until I tried the first question.”`],
+ p:{b:{s:`Most press play, but they watch passively and remember little.`,v:35,r:'strat',r2:'motiv',nx:'goal',nxt:`Students watch more carefully, but leave it to the last minute.`,dx:['strat','access','goal','mon'],clue:`Playback logs show the videos are played, but never paused or replayed.`},
+    d:{s:`Half the class cannot start, though many think they understand.`,v:35,r:'mon',r2:'help',nx:'help',nxt:`Gaps are visible, but students don’t ask for help in front of classmates.`,dx:['mon','design','help','motiv'],clue:`In the first five minutes, half the answers are wrong, but students rate themselves “fine”.`},
+    a:{s:`Homework is rarely checked and mistakes repeat.`,v:35,r:'refl',r2:'mon',nx:'goal',nxt:`Students reflect, but have no plan for what to practise next.`,dx:['refl','access','goal','design'],clue:`Corrected homework is not returned in time for the next lesson.`}},
+ mods:[{id:'TR',d:{b:4},good:true,note:`In a school, completion tracking fits the existing routine and parents accept it.`},{id:'QZ',d:{d:-4},note:`Students crammed for the quiz and arrived at the class task with surface knowledge.`}],},
+
+{t:`The writing class that stalled`,c:`EFL writing · 51 university students`,tok:5,hrs:7,cap:24,l0:14,mor:40,
+ con:[`Marking drafts takes hours you do not have.`,`Student motivation is already fragile.`],
+ facts:[`70% complete the video tasks, but answers are minimal.`,`Peer feedback: most comments are “looks good”.`,`Only 12 of 51 students revised after feedback.`],
+ q:[`“Why bother? The teacher will correct it anyway.”`,`“I don’t know what to write in feedback.”`],
+ p:{b:{s:`Students complete the video tasks, but answers are minimal and motivation is low.`,v:35,r:'motiv',r2:'strat',nx:'strat',nxt:`Students engage more, but don’t know how to use the videos to improve their own writing.`,dx:['motiv','design','goal','mon'],clue:`The video tasks are not connected to anything students write later.`},
+    d:{s:`Peer feedback is shallow: “Looks good to me.”`,v:35,r:'help',r2:'strat',nx:'mon',nxt:`Feedback improves, but you can’t see whether students use it.`,dx:['help','motiv','mon','design'],clue:`Students say they don’t know what to look for or how to say it kindly.`},
+    a:{s:`Few students revise their drafts after feedback.`,v:30,r:'goal',r2:'refl',nx:'refl',nxt:`Students revise, but don’t notice which changes helped.`,dx:['goal','refl','access','mon'],clue:`12 of 51 submitted a second draft. None mentioned a plan.`}},
+ mods:[{id:'NS',un:['RP'],d:{a:-4},note:`Without a short reflection first, the next-step plans were generic.`}],},
+
+{t:`The online flip`,c:`Online course · 300 learners across time zones · weekly live session`,tok:5,hrs:6,cap:22,l0:10,mor:55,
+ con:[`One teacher, 300 learners. You cannot give individual feedback.`,`The live session cannot be repeated.`],
+ facts:[`Weekly live session: 40% attend. 55% watch the recording within a week.`,`Materials: 4 videos and a reading each week.`,`Forum: about 12 posts per week from 300 learners.`],
+ q:[`“The session is at 3am where I live.”`,`“I did everything on Sunday night.”`],
+ p:{b:{s:`Learners start late and do everything the night before the live session.`,v:35,r:'goal',r2:'access',nx:'mon',nxt:`Learners plan better, but you can’t tell who is on track.`,dx:['goal','strat','motiv','design'],clue:`Activity logs show spikes in the three hours before the session.`},
+    d:{s:`Only 40% join the live session. Many cannot attend at that time.`,v:40,r:'access',r2:'motiv',nx:'help',nxt:`More learners catch up, but get stuck alone on the hard parts.`,dx:['access','motiv','mon','help'],clue:`Attendance is lowest in the time zones where the session falls at night.`},
+    a:{s:`Few learners return to the materials. Nobody sees their own progress.`,v:30,r:'mon',r2:'refl',nx:'refl',nxt:`Learners see their progress, but don’t reflect on what to change.`,dx:['mon','refl','goal','design'],clue:`There is no progress view. Learners only see a grade at the end.`}},
+ mods:[{id:'DB',d:{a:4},good:true,note:`A dashboard scales to 300 learners without extra marking.`},{id:'HP',un:['PB','OC'],d:{d:-3},note:`Learners who missed the session had nobody to ask. The help routine only worked for those who attended.`}],},
+
+{t:`The skills lab`,c:`Nursing · 40 students · simulation lab`,tok:5,hrs:7,cap:24,l0:16,mor:50,
+ con:[`Patient-safety content: errors are costly and assessors are strict.`,`Lab time is fixed at 2 hours.`],
+ facts:[`Pre-class: 30 pages of protocols.`,`Students rehearse procedures in groups of four. The debrief lasts 10 minutes.`,`Students rate themselves 4 out of 5. Assessors score the same procedures 2.5.`],
+ q:[`“I read it twice and still can’t picture doing it.”`,`“If I ask, they’ll think I’m not ready for placement.”`],
+ p:{b:{s:`Students read the 30 pages but cannot apply them. Some skip the reading.`,v:30,r:'strat',r2:'design',nx:'goal',nxt:`Students read more actively, but run out of time before the lab.`,dx:['strat','access','motiv','goal'],clue:`Students underline everything and rarely test themselves.`},
+    d:{s:`Students feel competent, but the teacher spots errors they don’t notice.`,v:35,r:'mon',r2:'help',nx:'help',nxt:`Errors are visible, but students hide uncertainty from assessors.`,dx:['mon','help','design','motiv'],clue:`Self-ratings are about 1.5 points higher than assessor ratings.`},
+    a:{s:`The 10-minute debrief is too short. The same errors come back.`,v:30,r:'refl',r2:'goal',nx:'goal',nxt:`Students reflect, but their plans stay vague: “practise more”.`,dx:['refl','access','mon','design'],clue:`Debrief notes say “went fine” in 31 of 40 cases.`}},
+ mods:[{id:'HP',un:['OC','SC'],d:{d:-6},note:`In a high-stakes lab, students avoided asking for help unless a check had already made weak spots normal.`}],},
+
+{t:`The coding bootcamp`,c:`Career changers · 35 students · fixed 12-week pace`,tok:5,hrs:7,cap:22,l0:18,mor:55,
+ con:[`You cannot repeat modules.`,`Students have part-time jobs.`],
+ facts:[`Videos: 90 minutes per week. Watching peaks at 11pm–1am.`,`Students code in pairs in class.`,`6 of 35 students left in the first month.`],
+ q:[`“I fell behind and decided not to bother anyone.”`,`“I watch the video, then forget which part to practise.”`],
+ p:{b:{s:`Students watch the 90-minute videos late at night and forget the content.`,v:30,r:'design',r2:'goal',nx:'strat',nxt:`Students watch shorter chunks, but still just watch instead of coding along.`,dx:['design','motiv','strat','access'],clue:`Watching time drops sharply after minute 40.`},
+    d:{s:`Students get stuck on their own and don’t ask anyone.`,v:35,r:'help',r2:'mon',nx:'mon',nxt:`Students ask, but you can’t tell who is quietly struggling.`,dx:['help','design','access','goal'],clue:`Stuck students stay on one error for 20+ minutes before asking.`},
+    a:{s:`Students don’t know what to practise next, and motivation dips mid-course.`,v:35,r:'goal',r2:'motiv',nx:'mon',nxt:`Students plan their practice, but can’t tell if it works.`,dx:['goal','refl','mon','access'],clue:`Several students say: “I don’t know what to practise.”`}},
+ mods:[{id:'PB',un:['TR','OC'],d:{b:-4},note:`In a fixed-pace bootcamp, catch-up cards let students fall behind without anyone noticing.`}],},
+
+{t:`Overloaded high performers`,c:`MA education seminar · 20 students writing their theses`,tok:5,hrs:7,cap:22,l0:16,mor:60,
+ con:[`Every extra task competes with thesis work.`,`Students are skilled, so the problem is hard to see.`],
+ facts:[`Reading: 60 pages per week.`,`Discussion is lively but mostly opinions.`,`No exit tasks or notes exist. Survey: “too much reading, not enough time to think”.`],
+ q:[`“I skim to get through it.”`,`“Great discussion, but I couldn’t tell you what we concluded.”`],
+ p:{b:{s:`Most prepare, but they skim 60 pages and don’t plan their time.`,v:45,r:'goal',r2:'design',nx:'strat',nxt:`Students plan their time, but still skim and can’t pick out what matters.`,dx:['goal','motiv','design','access'],clue:`Students say they read it in one sitting the evening before.`},
+    d:{s:`Discussion is lively but stays at the level of opinion. Quiet students don’t join.`,v:50,r:'design',r2:'mon',nx:'mon',nxt:`Discussion goes deeper, but you can’t tell who followed the argument.`,dx:['design','help','motiv','mon'],clue:`Most questions asked are about personal views, not about the text.`},
+    a:{s:`Nobody reflects. The same questions come up every week.`,v:30,r:'refl',r2:'goal',nx:'goal',nxt:`Reflection is routine, but students don’t turn it into plans for the next reading.`,dx:['refl','access','mon','help'],clue:`Students say they “just move on” to the next deadline.`}},
+ mods:[{id:'RP',l:4,note:`Everyone is writing a thesis. One more weekly task was one too many.`},{id:'NS',l:4,note:`Another planning task competed with thesis time.`}],},
+
+{t:`One class, four levels`,c:`University language course · 45 students from A2 to C1`,tok:5,hrs:7,cap:24,l0:14,mor:55,
+ con:[`You cannot make separate videos this term.`,`There is only one class group.`],
+ facts:[`Video: 20 minutes of grammar explanation. Viewing time ranges from 6 to 55 minutes.`,`Lower-level students answer less often.`,`Everyone gets the same homework.`],
+ q:[`“It’s too easy, I stopped listening.”`,`“It goes too fast. I stop and translate everything.”`],
+ p:{b:{s:`Strong students skip the video and weak ones get lost. Completion is uneven.`,v:35,r:'design',r2:'strat',nx:'strat',nxt:`The videos fit better, but weaker students don’t know how to study them alone.`,dx:['design','motiv','goal','mon'],clue:`Viewing time ranges from 6 to 55 minutes for the same video.`},
+    d:{s:`You can’t tell who needs what, and lower levels stay quiet.`,v:35,r:'mon',r2:'help',nx:'help',nxt:`Needs are visible, but weaker students still don’t ask for support.`,dx:['mon','help','access','design'],clue:`In group tasks, the higher levels do most of the talking.`},
+    a:{s:`Students have no individual next steps, so their practice is unfocused.`,v:30,r:'goal',r2:'refl',nx:'refl',nxt:`Students have plans, but don’t check whether the plans match their level.`,dx:['goal','mon','refl','motiv'],clue:`Students at different levels all get the same homework.`}},
+ mods:[{id:'QZ',d:{b:-4},m:-3,note:`One graded quiz punished lower levels and bored the strongest students.`}],}
+];
+SC.forEach(s=>s.mods.forEach((m,i)=>m.k=i));
+
+/* random problem right after launch: hit, then three ways to respond (cost k tokens, h hours) */
+const INC=[
+{t:`The video platform is down`,text:`The night before class, the platform fails. Half the students cannot open the preparation.`,hit:{b:-10},m:-2,
+ resp:[{t:`Email the files and extend the deadline`,k:1,h:1,fix:{b:7},dm:2,note:`Students got the files and a fair deadline. Most caught up.`},
+       {t:`Show the video in class instead`,k:1,h:2,fix:{b:4,d:-6},dm:0,note:`Class time went on watching, so the main task was shortened.`}],
+ ign:{d:{b:-4},m:-3,note:`Nothing was done. Many students arrived unprepared and felt it was not their fault.`}},
+{t:`Students complain about the workload`,text:`A group of students tells the programme head that the course takes too much time.`,hit:{b:-3},m:-6,
+ resp:[{t:`Trim the most demanding task`,k:0,h:1,fix:{b:2},dm:3,dl:-6,note:`Dropping one demanding task eased the load and showed students you listened.`},
+       {t:`Explain why the tasks matter`,k:0,h:1,fix:{},dm:4,note:`The explanation helped morale, but the workload stayed the same.`},
+       {t:`Offer an optional help hour`,k:1,h:2,fix:{d:4},dm:3,dl:2,note:`A few students came. It added a little load for those who did.`}],
+ ign:{d:{b:-4},m:-4,note:`Nothing was done, and the complaint spread by word of mouth.`}},
+{t:`A few students dominate`,text:`Two confident students answer everything in class. The others stop trying.`,hit:{d:-8},m:0,
+ resp:[{t:`Introduce roles and turn-taking`,k:1,h:1,fix:{d:8},dm:1,note:`Roles gave quieter students a defined part to play.`},
+       {t:`Cold-call students`,k:0,h:1,fix:{d:3},dm:-5,note:`Cold-calling got more voices, but made nervous students more anxious.`}],
+ ign:{d:{d:-4},m:-3,note:`Nothing was done. The quiet students stayed quiet.`}},
+{t:`An early quiz shows many failing`,text:`A quick check in class shows many students misunderstood the first topic.`,hit:{a:-6,d:-4},m:-3,
+ resp:[{t:`Run a short feedback session`,k:1,h:2,fix:{a:8,d:4},dm:2,note:`Quick targeted feedback fixed the main misunderstandings.`},
+       {t:`Re-teach the whole unit`,k:0,h:2,fix:{d:4,b:-6},dm:0,note:`Re-teaching helped in class, but students learned they could skip preparing.`}],
+ ign:{d:{a:-4},m:-2,note:`Nothing was done, and the misunderstanding carried into the next topic.`}},
+{t:`A wave of absences`,text:`A flu wave takes a fifth of the students out for a week.`,hit:{d:-8,b:-4},m:0,
+ resp:[{t:`Share notes and a catch-up card`,k:1,h:1,fix:{d:5,b:3},dm:1,note:`Absent students could catch up without asking for special help.`},
+       {t:`Tell absent students to email you`,k:0,h:1,fix:{},dm:-2,note:`Few emailed, and the ones who did added to your workload.`}],
+ ign:{d:{d:-3,a:-3},m:-2,note:`Nothing was done, and the absent students fell behind.`}},
+{t:`Students copy one summary`,text:`You notice that many preparation answers are the same shared summary.`,hit:{b:-8},m:0,
+ resp:[{t:`Redesign the tasks so answers must be personal`,k:1,h:2,fix:{b:8},dm:1,note:`Personal tasks made copying pointless and brought real preparation back.`},
+       {t:`Warn students about copying`,k:0,h:1,fix:{b:2},dm:-4,note:`The warning made students defensive and barely changed the habit.`}],
+ ign:{d:{b:-4},m:-2,note:`Nothing was done. Students concluded that the preparation did not matter.`}},
+{t:`Your assistant falls ill`,text:`The person who ran your help groups is out. You lose time, and groups are not covered.`,hit:{d:-4},m:0,lose:2,
+ resp:[{t:`Ask students to run peer-help groups`,k:1,h:1,fix:{d:5},dm:0,dl:3,note:`Peer groups covered the gap, with a little extra load for students.`},
+       {t:`Cancel group work for the week`,k:0,h:0,fix:{d:-2},dm:-2,note:`No groups ran. The week went quietly, but students lost practice.`}],
+ ign:{d:{d:-3},m:-2,note:`Nothing was done. Some groups fell apart.`}},
+{t:`Students ask why tasks are not graded`,text:`Several students say they will only do tasks that count for marks.`,hit:{b:-3},m:-4,
+ resp:[{t:`Explain how the tasks lead to the assessment`,k:0,h:1,fix:{b:3},dm:3,note:`Making the link visible helped a few students see the point.`},
+       {t:`Add small marks for the tasks`,k:1,h:1,fix:{b:9},dm:0,later:{b:-6,m:-3,text:`The small marks backfired: students did the tasks for points and stopped caring about learning.`},note:`Completion rose straight away.`}],
+ ign:{d:{b:-4},m:-3,note:`Nothing was done, and the question came back louder.`}}
+];
+/* random event in week 3. f can compute effects from the current state. */
+const EVT=[
+{t:`Deadline week in other courses`,text:`Students have deadlines in other courses this week.`,d:{b:-5},m:-3,l:8},
+{t:`Fewer students attend`,text:`A holiday dips attendance this week.`,d:{d:-8,a:-4},m:0},
+{t:`Mid-course survey`,f:(s,S)=>S.load>s.cap*.9?{text:`The mid-course survey says the course asks too much. Students feel overloaded.`,d:{},m:-5}:{text:`The mid-course survey says the tasks feel useful. Morale rises.`,d:{},m:4,good:true}},
+{t:`A colleague borrows your approach`,text:`A colleague adopts your idea in another course and shares positive feedback.`,d:{d:4},m:3,good:true},
+{t:`The platform changes its layout`,text:`An update moves buttons around, and some students cannot find the materials.`,d:{b:-5},m:-1,h:-1},
+{t:`A guest speaker visits`,text:`A guest speaker raises energy in class and students ask better questions.`,d:{d:6},m:3,good:true},
+{only:[1],t:`The midterm moves earlier`,text:`The midterm moves earlier. Students have more to cover.`,d:{b:-6},m:-2,l:6},
+{only:[2],t:`Overtime season`,text:`Overtime season at several workplaces. Fewer students can attend, and homework time shrinks.`,d:{d:-6},m:-3,l:6,h:-1},
+{only:[3],t:`Mock exams and a school trip`,text:`Mock exams and a school trip cut class time.`,d:{d:-6},m:-2,l:6,h:-2},
+{only:[5],t:`Platform outage`,text:`The platform has an outage during the live session.`,d:{d:-10},m:-3,h:-1},
+{only:[6],t:`Clinical placements start`,text:`Clinical placements start. Students arrive tired and some labs are missed.`,d:{b:-4,d:-4},m:-3,l:6,h:-2},
+{only:[7],t:`The hardest module starts`,text:`The hardest module starts. The videos are harder and students fall behind.`,d:{b:-8},m:-4,l:6},
+{only:[8],t:`Thesis deadlines approach`,text:`Thesis deadlines approach. Students ask for less reading and fewer tasks.`,d:{b:-6},m:-3,l:6,h:-1},
+{only:[9],t:`Late arrivals at different levels`,text:`New students join late, at different levels.`,d:{b:-6,d:-4},m:0,l:4,h:-1}
+];
+
+/* ---------- settings ---------- */
+const _q=parseInt(new URLSearchParams(location.search).get('weeks'),10);
+const WEEKS=Math.max(4,Math.min(8,_q||6));
+const EVT_WEEKS=[3,5,7];
+const ALLOW=w=>({k:2+(EVT_WEEKS.includes(w)?2:0),bonus:EVT_WEEKS.includes(w)});
+const FALLBACK={b:['mon','strat','goal','design','motiv','access'],d:['help','mon','design','motiv','strat','access'],a:['refl','goal','mon','motiv']};
+const SYM={
+b:{goal:`Preparation is again left to the last minute.`,strat:`Students prepare, but study passively and remember little.`,design:`The material still does not fit what students need.`,access:`Some students still cannot prepare because of time or devices.`,motiv:`Some students stop seeing why the preparation matters.`,mon:`You cannot tell who has really prepared.`},
+d:{mon:`You cannot tell who is quietly lost.`,help:`Students who are stuck still do not ask.`,design:`The class task no longer challenges the prepared students.`,access:`Absent or late students cannot catch up in class.`,motiv:`Participation is dropping again: “Why come?”`,strat:`Students take part but do not use strategies to check themselves.`},
+a:{refl:`Follow-up becomes routine, without real reflection.`,goal:`Students follow up, but have no plan for the next week.`,mon:`Students cannot see whether their effort is working.`,motiv:`Students lose interest in following up.`}};
+const TEMPT={b:'QZ',d:'RS',a:'GD'};
+INC.forEach(i=>{['hit'].forEach(k=>{for(const p in i[k])i[k][p]=Math.round(i[k][p]*.7);});});
+SC.forEach(s=>{s.tok=6;s.tcap=s.hrs+2;});
+
+/* ---------- state ---------- */
+const G={stage:'pick',n:null,s:null,idx:0,tokens:0,tokensMax:0,hoursAvail:0,hoursLeft:0,used:[],own:[],sel:[],wk:1,S:null,res:null,inc:null,incOut:null,evt:null,evtHist:[],prevNew:[],contrib:{},traj:[],done:[],crowded:0,trWarned:0,rounds:[],found:0,asked:0,retired:[]};
+const clamp=v=>Math.max(0,Math.min(95,v));
+const pct=v=>Math.round(v/5)*5;
+const fm=m=>.55+.45*Math.max(0,Math.min(100,m))/100;
+const pick1=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const stat=v=>v>=65?['hold','Holding']:v>=45?['frag','Fragile']:['fail','Failing'];
+const rd=x=>Math.round(x);
+
+function parts(raw,over,mor){
+  const o=Math.min(over,10)*1.2;
+  const B=clamp(raw.b-o);
+  const dM=Math.max(0,50-mor)*.25, dB=Math.max(0,50-B)*.4;
+  const D=clamp(raw.d-dB-dM);
+  const dD=Math.max(0,50-D)*.3;
+  const A=clamp(raw.a-dD);
+  return {ind:{b:B,d:D,a:A},p:{o,dB,dM,dD}};
+}
+function initState(){
+  const s=G.s,raw={},roots={},hist={},tier={},txt={},flag={},ev={},known={},hint={},fixedList={},sug={};
+  PHS.forEach(ph=>{raw[ph]=s.p[ph].v;roots[ph]={r:s.p[ph].r,r2:s.p[ph].r2};hist[ph]=[s.p[ph].r];tier[ph]=0;txt[ph]=s.p[ph].s;flag[ph]='start';ev[ph]=[];known[ph]=null;hint[ph]=null;fixedList[ph]=[];sug[ph]=[];});
+  const pr=parts(raw,Math.max(0,s.l0-s.cap),s.mor);
+  G.S={raw,ind:{...raw},indEnd:{...raw},roots,hist,tier,txt,flag,ev,known,hint,fixedList,sug,mor:s.mor,load:s.l0,over:Math.max(0,s.l0-s.cap),parts:pr.p,pend:{b:[],d:[],a:[]},later:null};
+  G.traj=[];G.done=[];G.crowded=0;G.trWarned=0;G.inc=null;G.incOut=null;G.evt=null;G.evtHist=[];G.res=null;G.prevNew=[];G.contrib={};G.rounds=[];G.found=0;G.asked=0;G.retired=[];
+}
+function nextRoot(ph,tier){
+  const s=G.s,h=G.S.hist[ph];
+  const first=tier===0?s.p[ph].nx:s.p[ph].r2;
+  return [first,...FALLBACK[ph]].find(r=>!h.includes(r));
+}
+function secondRoot(ph){const S=G.S,r=S.roots[ph].r;return [S.roots[ph].r2,...FALLBACK[ph]].find(x=>x!==r);}
+function startWeek(n){
+  const s=G.s,S=G.S;G.wk=n;
+  if(n>1){G.tokens+=ALLOW(n).k;}
+  G.hoursAvail=Math.max(3,s.tcap-upkeepOf(G.own));G.hoursLeft=G.hoursAvail;G.used=[];G.sel=[];G.evt=null;
+  if(n>1&&EVT_WEEKS.includes(n)){
+    const pool=EVT.filter(e=>(!e.only||e.only.includes(G.idx))&&!G.evtHist.includes(e.t));
+    const ev=pick1(pool);G.evtHist.push(ev.t);
+    const e=ev.f?Object.assign({t:ev.t},ev.f(s,S)):ev;
+    G.evt=e;
+    PHS.forEach(ph=>{if(e.d&&e.d[ph]){S.raw[ph]=clamp(S.raw[ph]+e.d[ph]);S.pend[ph].push({d:e.d[ph],t:`Random event: ${e.t}`});}});
+    S.mor=clamp(S.mor+(e.m||0));S.load+=(e.l||0);G.hoursLeft=Math.max(0,G.hoursLeft+(e.h||0));G.hoursAvail=G.hoursLeft;
+    S.over=Math.max(0,S.load-s.cap);S.ind=parts(S.raw,S.over,S.mor).ind;
+  }
+  G.tokensMax=G.tokens;
+}
+
+/* ---------- finding out and asking ---------- */
+function doFind(kind,ph){
+  const s=G.s,S=G.S,F=FIND[kind],key=kind+(ph?':'+ph:'');
+  if(G.used.includes(key)||G.tokens<F.k||G.hoursLeft<F.h)return;
+  G.tokens-=F.k;G.hoursLeft-=F.h;G.used.push(key);
+  const give=(p,k,t)=>S.ev[p].push({k,t,wk:G.wk});
+  const rootText=p=>S.tier[p]===0?s.p[p].clue:`The cause now looks like this: ${ROOT[S.roots[p].r]}.`;
+  if(kind==='IV'){S.known[ph]=S.roots[ph].r;G.found++;give(ph,'Interview',`${rootText(ph)} <i>This points to ${ROOTN(S.roots[ph].r)}.</i>`);}
+  else if(kind==='SV'){S.load+=F.l;S.over=Math.max(0,S.load-s.cap);G.found++;
+    PHS.forEach(p=>{if(S.flag[p]==='holding')return;const r=S.roots[p].r,r2=secondRoot(p);S.known[p]=r;give(p,'Survey',`${S.tier[p]===0?'55':'50'}% of students name <b>${ROOTN(r)}</b>, ${S.tier[p]===0?'25':'30'}% name <b>${ROOTN(r2)}</b>.`);});}
+  else if(kind==='MN'){const r=S.roots[ph].r,r2=secondRoot(ph);const c=shuffle([r,r2]);S.hint[ph]=c;G.asked++;give(ph,'Mentor',`“From what I’ve seen, this is either <b>${ROOTN(c[0])}</b> or <b>${ROOTN(c[1])}</b>. Check before you spend anything big.”`);}
+  else if(kind==='PR'){const r=S.roots[ph].r;
+    const good=ACT.filter(a=>a.p===ph&&(a.t[r]||0)>=1&&!a.vis&&!G.own.includes(a.id)).sort((x,y)=>(x.k*3+x.h)-(y.k*3+y.h))[0]||ACT.find(a=>a.p===ph&&(a.t[r]||0)>0&&!G.own.includes(a.id));
+    const trap=AID[TEMPT[ph]];const c=shuffle([good,trap].filter(Boolean));S.sug[ph]=c.map(a=>a.id);G.asked++;
+    give(ph,'Peer teacher',`“I’d try <b>${c[0].n}</b> or <b>${c[1]?c[1].n:'something simple'}</b>. It worked for me, but your course may differ.”`);}
+  else if(kind==='TA'){G.hoursLeft+=3;G.hoursAvail+=3;G.asked++;}
+}
+
+/* ---------- running a week ---------- */
+function phaseGains(ph,list,rt,known,mor){
+  const items=[];
+  list.forEach(o=>{const a=AID[o.id];if(a.p!==ph)return;
+    const wP=a.t[rt.r]||0,wS=a.t[rt.r2]||0;
+    if(wP>0)items.push({id:o.id,g:26*wP*o.k*(known?1.4:1),kind:'primary',carry:!!o.carry});
+    else if(wS>0)items.push({id:o.id,g:10*wS*o.k,kind:'secondary',carry:!!o.carry});});
+  items.sort((x,y)=>y.g-x.g);
+  const mul=[1,.6,.35,.2];let tot=0,prim=0;
+  items.forEach((it,i)=>{const e=it.g*(mul[i]!==undefined?mul[i]:.1)*fm(mor);it.e=e;tot+=e;if(it.kind==='primary')prim+=e;});
+  return {tot,prim,items};
+}
+function condMods(ids){return G.s.mods.filter(m=>ids.includes(m.id)&&!(m.un&&m.un.some(u=>ids.includes(u)))&&!G.done.includes(m.k));}
+function runWeek(newIds){
+  const s=G.s,S=G.S,w=G.wk;
+  const L={b:[...S.pend.b],d:[...S.pend.d],a:[...S.pend.a]};S.pend={b:[],d:[],a:[]};
+  const line=(ph,d,t)=>L[ph].push({d,t});
+  const log=[];const raw={...S.raw};
+  const all=[...G.own,...newIds];
+  /* backfires from last week's quick fixes arrive now */
+  G.prevNew.forEach(id=>{
+    if(id==='QZ'){raw.b=clamp(raw.b-6);S.mor=clamp(S.mor-4);line('b',-6,`Backfire from last week: the graded quiz`);log.push({tone:'bad',text:`The graded quiz backfired. Students studied for the quiz, not for understanding, and the earlier rise in completion hid it.`});}
+    if(id==='RS'){raw.b=clamp(raw.b-10);line('b',-10,`Backfire from last week: re-explaining the video`);log.push({tone:'bad',text:`Re-explaining the video backfired. Students learned they could skip the preparation, and preparation dropped.`});}
+    if(id==='GD'){raw.a=clamp(raw.a-8);S.mor=clamp(S.mor-3);line('a',-8,`Backfire from last week: the graded reflection`);log.push({tone:'bad',text:`The graded reflection backfired. Students wrote what you wanted to read, and reflections became copy and paste.`});}
+    if(id==='PB'&&!['PP','TR','QZ','LA'].some(x=>all.includes(x))){raw.b=clamp(raw.b-6);line('b',-6,`Backfire from last week: the Plan B card`);log.push({tone:'bad',text:`The Plan B card backfired a little. Without a planning prompt, a purpose or a check, “catch up later” became the normal way.`});}
+  });
+  if(S.later){raw.b=clamp(raw.b+(S.later.b||0));S.mor=clamp(S.mor+(S.later.m||0));line('b',S.later.b||0,`Backfire from the small marks`);log.push({tone:'bad',text:S.later.text});S.later=null;}
+  if(G.prevNew.some(id=>AID[id].vis))log.push({tone:'info',text:`Reality check: last week’s numbers included a surface boost from a quick fix. The real level is lower.`});
+  /* case-specific effects */
+  const mods=condMods(all);mods.forEach(m=>G.done.push(m.k));
+  let m0=S.mor+newIds.reduce((x,id)=>x+AID[id].m,0)+mods.reduce((x,m)=>x+(m.m||0),0);
+  if(newIds.includes('TR')&&s.mor<45&&!G.trWarned){G.trWarned=1;m0-=6;log.push({tone:'bad',text:`Tracking completion felt like surveillance to students whose morale was already low.`});}
+  const crowd=all.length>=8&&!G.crowded;
+  if(crowd){G.crowded=1;m0-=5;line('b',-5,`Too many supports at once: students wait to be told what to do`);log.push({tone:'bad',text:`With ${all.length} supports at once, students waited to be told what to do instead of regulating their own learning.`});}
+  mods.forEach(m=>{PHS.forEach(ph=>{const d=(m.d&&m.d[ph])||0;if(d){raw[ph]=clamp(raw[ph]+d);line(ph,d,m.note);}});log.push({tone:m.good?'good':'bad',text:m.note});});
+  const load=S.load+loadOf(newIds)+mods.reduce((x,m)=>x+(m.l||0),0),over=Math.max(0,load-s.cap);
+  if(over>0)log.push({tone:'bad',text:`Student load is ${load} against a capacity of about ${s.cap}. Overloaded students prepare less and morale falls.`});
+  /* supports */
+  const g={},fixed={};
+  PHS.forEach(ph=>{
+    const holding=S.flag[ph]==='holding',rt=S.roots[ph],hist=S.hist[ph],known=S.known[ph]===rt.r;
+    const list=newIds.map(id=>({id,k:1}));
+    G.own.forEach(id=>{const a=AID[id];if(a.p===ph&&(a.t[rt.r]||0)>0&&!hist.slice(0,-1).some(h=>(a.t[h]||0)>0))list.push({id,k:.5,carry:true});});
+    g[ph]=holding?{tot:0,prim:0,items:[]}:phaseGains(ph,list,rt,known,m0);
+    fixed[ph]=g[ph].prim>=15;
+    raw[ph]=clamp(raw[ph]+g[ph].tot);
+    g[ph].items.forEach(it=>{G.contrib[it.id]=(G.contrib[it.id]||0)+it.e;
+      line(ph,it.e,`${AID[it.id].n}: ${it.carry?'carried over from earlier weeks (half effect)':it.kind==='primary'?(known?'fits the cause you found (+40% because you knew it)':'fits the cause'):'partly fits the cause'}`);});
+    newIds.filter(id=>AID[id].p===ph).forEach(id=>{
+      const a=AID[id];const hit=g[ph].items.some(x=>x.id===id);
+      if(a.bump){raw[ph]=clamp(raw[ph]+a.bump);G.contrib[id]=(G.contrib[id]||0)+a.bump;line(ph,a.bump,`${a.n}: a small real rise (more students do it)`);}
+      else if(!hit)line(ph,0,holding?`${a.n}: nothing left to fix here`:`${a.n}: does not address the cause${known?' ('+ROOTN(rt.r)+')':''} here`);
+    });
+  });
+  const mor=clamp(m0-(over>0?2:0)-Math.max(0,Math.min(over,10)-Math.min(S.over,10))*.6);
+  /* knock-on effects between phases */
+  const pr=parts(raw,over,mor),pp=S.parts;
+  const dO=pr.p.o-pp.o,dB=pr.p.dB-pp.dB,dM=pr.p.dM-pp.dM,dD=pr.p.dD-pp.dD;
+  if(Math.abs(dO)>=1)line('b',-dO,dO>0?`Student load is over capacity`:`Student load is back within reach`);
+  if(Math.abs(dB)>=1)line('d',-dB,dB>0?`Fewer students prepared, so class time slows down`:`More students prepared, so class time speeds up`);
+  if(Math.abs(dM)>=1)line('d',-dM,dM>0?`Low morale: students take part less`:`Better morale: students take part more`);
+  if(Math.abs(dD)>=1)line('a',-dD,dD>0?`Weak participation leaves less to follow up`:`Better participation gives more to follow up`);
+  if(pr.p.dB>=3||pr.p.dM>=3)log.push({tone:'bad',text:`Because of low preparation or morale, class time and participation suffer.`});
+  /* layers: fix one problem and the next appears */
+  PHS.forEach(ph=>{const t=S.tier[ph];
+    if(fixed[ph]&&S.flag[ph]!=='holding'){
+      S.fixedList[ph].push(ROOTN(S.roots[ph].r));
+      if(t<2){const nr=nextRoot(ph,t);S.tier[ph]=t+1;S.roots[ph]={r:nr,r2:s.p[ph].r2};S.hist[ph].push(nr);raw[ph]=clamp(raw[ph]-6);line(ph,-6,`You fixed the problem. A new one appeared behind it.`);
+        S.txt[ph]=t===0&&s.p[ph].nx===nr?s.p[ph].nxt:SYM[ph][nr];S.flag[ph]='new';S.known[ph]=null;S.hint[ph]=null;S.sug[ph]=[];S.ev[ph]=[];
+        log.push({tone:'info',text:`${PH[ph].n}: you fixed the main problem, and a new one appeared behind it.`});}
+      else{S.flag[ph]='holding';S.txt[ph]=`No big problem left here. Keep an eye on it.`;S.known[ph]=null;S.hint[ph]=null;S.sug[ph]=[];S.ev[ph]=[];log.push({tone:'good',text:`${PH[ph].n}: this phase is stable for now.`});}
+    }else if(S.flag[ph]!=='holding'&&S.flag[ph]!=='unres'){S.flag[ph]='unres';}
+  });
+  const fin=parts(raw,over,mor);
+  const vis={b:0,d:0,a:0};newIds.forEach(id=>{if(AID[id].vis)vis[AID[id].p]+=AID[id].vis;});
+  const prevInd={...S.indEnd};
+  G.res={wk:w,L,log,g,fixed,newIds,vis,prevInd,ind:fin.ind,mor,load,over};
+  S.raw=raw;S.ind=fin.ind;S.indEnd={...fin.ind};S.parts=fin.p;S.mor=mor;S.load=load;S.over=over;
+  G.own=all;G.prevNew=newIds;G.traj.push({...fin.ind});
+  G.rounds.push({wk:w,newIds});
+}
+function applyIncident(i){
+  const s=G.s,S=G.S,inc=G.inc,R=G.res,out=[];
+  const add=(d,t)=>PHS.forEach(ph=>{if(d&&d[ph]){S.raw[ph]=clamp(S.raw[ph]+d[ph]);R.L[ph].push({d:d[ph],t});}});
+  add(inc.hit,`Random problem: ${inc.t}`);S.mor=clamp(S.mor+(inc.m||0));
+  out.push({tone:'bad',text:`Random problem: ${inc.t}. ${inc.text}${inc.lose?` You lose ${inc.lose} hours next week.`:''}`});
+  if(inc.lose)G.lose=inc.lose;
+  if(i>=0){const r=inc.resp[i];G.tokens-=r.k;G.hoursLeft=Math.max(0,G.hoursLeft-r.h);add(r.fix,`Your response: ${r.t}`);S.mor=clamp(S.mor+(r.dm||0));S.load+=(r.dl||0);
+    if(r.later)S.later=r.later;
+    out.push({tone:(r.dm||0)<0||PHS.some(ph=>r.fix&&r.fix[ph]<0)?'bad':'good',text:`You chose: ${r.t}. ${r.note}`});G.incOut={t:inc.t,r:r.t};}
+  else{add(inc.ign.d,`Random problem: no response`);S.mor=clamp(S.mor+(inc.ign.m||0));out.push({tone:'bad',text:`You did not respond. ${inc.ign.note}`});G.incOut={t:inc.t,r:null};}
+  S.over=Math.max(0,S.load-s.cap);const fin=parts(S.raw,S.over,S.mor);
+  S.ind=fin.ind;S.indEnd={...fin.ind};S.parts=fin.p;R.ind=fin.ind;R.mor=S.mor;R.load=S.load;R.over=S.over;
+  G.traj[G.traj.length-1]={...fin.ind};R.incLog=out;R.incDone=true;
+}
+function retire(id){
+  const S=G.S,a=AID[id];if(!G.own.includes(id))return;
+  G.own=G.own.filter(x=>x!==id);G.retired.push(id);
+  S.load=Math.max(0,S.load-a.l);S.over=Math.max(0,S.load-G.s.cap);
+  const lose=.4*(G.contrib[id]||0);S.raw[a.p]=clamp(S.raw[a.p]-lose);
+  S.pend[a.p].push({d:-lose,t:`You retired ${a.n}: you lose part of its benefit`});
+  S.mor=clamp(S.mor+1);
+  G.hoursAvail=Math.max(3,G.s.tcap-upkeepOf(G.own));
+  S.ind=parts(S.raw,S.over,S.mor).ind;
+}
+
+/* ---------- views ---------- */
+const hudHTML=()=>{
+  const s=G.s,S=G.S,tl=G.tokens-tokOf(G.sel),hl=G.hoursLeft-hoursOf(G.sel);
+  const load=S.load+loadOf(G.sel),over=load>s.cap,mor=S.mor;
+  let coins='';for(let i=0;i<Math.max(G.tokensMax,tl);i++)coins+=`<span class="coin ${i<tl?'':'off'}"></span>`;
+  return `<div class="hud" role="status"><span class="who">Teacher ${G.n}: ${s.t} · Week ${G.wk} of ${WEEKS}</span><span class="res"><span class="tok" aria-label="Tokens left">${coins}<b>${tl} token${tl===1?'':'s'}</b></span><span class="gg">Teacher time <b>${hl}</b> of ${G.hoursAvail} h<span class="gbar"><i style="width:${Math.max(0,hl)/Math.max(1,G.hoursAvail)*100}%"></i></span></span><span class="gg">Student load <b>${load}</b> of ${s.cap}${over?' · over':''}<span class="gbar ${over?'over':''}"><i style="width:${Math.min(100,load/s.cap*100)}%"></i></span></span><span class="gg">Morale <b>${Math.round(mor)}</b><span class="gbar"><i style="width:${mor}%"></i></span></span></span></div>`;
+};
+const gaugeRow=(load,cap,mor,over)=>`<div class="gauges"><div class="gcard"><span>Student load</span><b>${load} of ${cap}${over>0?' · over capacity':''}</b><span class="gbar ${over>0?'over':''}"><i style="width:${Math.min(100,load/cap*100)}%"></i></span></div><div class="gcard"><span>Student morale</span><b>${Math.round(mor)} of 100</b><span class="gbar"><i style="width:${mor}%"></i></span></div></div>`;
+const logHTML=l=>l&&l.length?`<div class="logs">${l.map(x=>`<div class="logi ${x.tone}">${x.text}</div>`).join('')}</div>`:'';
+const pcard=(ph,txt,val,label,extra)=>`<div class="pcard ${ph}"><div class="pn">${PH[ph].n} · ${PH[ph].s}</div><p style="margin-top:8px">${txt}</p><div class="meter"><i style="width:${val}%"></i></div><div class="mlabel">${label}</div>${extra||''}</div>`;
+const FLAGTXT={new:'<b>New:</b> ',unres:'<b>Still unresolved:</b> ',holding:'<b>Stable:</b> ',start:''};
+function evHTML(ph){
+  const S=G.S,items=S.ev[ph];let h='';
+  if(S.fixedList[ph].length)h+=`<div class="mlabel" style="margin-top:8px">Already fixed: <b>${S.fixedList[ph].join(', ')}</b></div>`;
+  if(items.length)h+=`<div class="evl">${items.map(e=>`<div class="evi"><b>${e.k}.</b> ${e.t}</div>`).join('')}</div>`;
+  else if(S.flag[ph]!=='holding')h+=`<div class="mlabel" style="margin-top:8px">You do not know the cause yet. Investigate or ask a colleague.</div>`;
+  return h;
+}
+const stateCards=()=>PHS.map(ph=>{const S=G.S;return pcard(ph,`${FLAGTXT[S.flag[ph]]||''}${S.txt[ph]}`,S.ind[ph],`about ${pct(S.ind[ph])}% ${PH[ph].m}`,evHTML(ph));}).join('');
+function findHTML(){
+  const S=G.s&&G.S;
+  const btn=(kind,ph)=>{const F=FIND[kind],key=kind+(ph?':'+ph:''),used=G.used.includes(key),tl=G.tokens-tokOf(G.sel),hl=G.hoursLeft-hoursOf(G.sel);
+    const bad=used||tl<F.k||hl<F.h||(ph&&G.S.flag[ph]==='holding');
+    return `<button type="button" class="fbtn" data-act="find" data-kind="${kind}" ${ph?`data-ph="${ph}"`:''} ${bad?'disabled':''}>${ph?PH[ph].n:F.n}${used?' · done':''}</button>`;};
+  const card=(kind)=>{const F=FIND[kind];return `<div class="fcard"><b>${F.n}</b><span>${F.d}</span><span class="cost">${F.k} token${F.k>1?'s':''} · ${F.h} hour${F.h===1?'':'s'}${F.l?` · +${F.l} student load`:''}</span><div class="fbtns">${F.ph?PHS.map(p=>btn(kind,p)).join(''):btn(kind)}</div></div>`;};
+  return `<h3 style="margin-top:18px">Find out more</h3><div class="fgrid">${card('IV')}${card('SV')}</div><h3 style="margin-top:18px">Ask colleagues</h3><div class="fgrid">${card('MN')}${card('PR')}${card('TA')}</div>`;
+}
+function toolsHTML(){
+  const S=G.S,tl=G.tokens-tokOf(G.sel),hl=G.hoursLeft-hoursOf(G.sel);
+  return `<h3 style="margin-top:18px">Make a change</h3><div class="tools">`+PHS.map(ph=>`<div class="tcol ${ph}"><h3>${PH[ph].n}</h3><div class="stack">`+ACT.filter(a=>a.p===ph).map(a=>{
+    const owned=G.own.includes(a.id),on=G.sel.includes(a.id),blocked=!owned&&!on&&(tl<a.k||hl<a.h)||(S.flag[ph]==='holding'&&!owned&&false);
+    const l=a.l>0?`+${a.l} student load`:a.l<0?`${a.l} student load`:`no extra load`;
+    const up=a.u?` · +${a.u} h every week`:'';
+    const rt=S.roots[ph],kn=S.known[ph]===rt.r&&S.flag[ph]!=='holding';
+    const w=a.t[rt.r]||0;
+    let tag='';
+    if(kn&&!owned&&w>=1)tag=`<span class="chip fit">Fits the cause you found (${ROOTN(rt.r)})</span>`;
+    else if(kn&&!owned&&w>0)tag=`<span class="chip part">Partly fits (${ROOTN(rt.r)})</span>`;
+    if(S.sug[ph].includes(a.id)&&!owned)tag+=`<span class="chip sug">A colleague suggested this</span>`;
+    if(owned)return `<div class="tool ownedcard"><b>${a.n}</b><span class="cost owned">In place${a.u?` · +${a.u} h every week`:''}</span><button type="button" class="retire" data-act="retire" data-id="${a.id}">Retire it</button></div>`;
+    return `<button type="button" class="tool" data-act="tog" data-id="${a.id}" aria-pressed="${on}" ${blocked?'disabled':''}><b>${a.n}</b><span>${a.d}</span><span class="cost">${a.k} token${a.k>1?'s':''} · ${a.h} hour${a.h>1?'s':''}${up} · ${l}</span>${tag}${blocked?'<span class="cost">Not enough left</span>':''}</button>`;}).join('')+`</div></div>`).join('')+`</div>`;
+}
+const caseBlock=s=>`<div class="case"><div><h3>Data from your course</h3><ul class="facts">${s.facts.map(f=>`<li>${f}</li>`).join('')}</ul></div><div><h3>What students say</h3>${s.q.map(q=>`<p class="qt">${q}</p>`).join('')}</div></div>`;
+const ledgerHTML=(ph,R)=>{
+  const L=R.L[ph].filter(x=>x.d!==0||/does not|nothing left/.test(x.t));
+  const net=R.ind[ph]-R.prevInd[ph];
+  if(!L.length)return `<div class="mlabel" style="margin-top:8px">Nothing changed here this week.</div>`;
+  return `<details class="ledger" open><summary>Why it moved (${net>=0?'+':'−'}${Math.abs(rd(net))})</summary><ul>${L.map(x=>`<li><b class="${x.d>0.4?'up':x.d<-0.4?'dn':'zero'}">${x.d>0.4?'+':x.d<-0.4?'−':'0'}${Math.abs(rd(x.d))||''}</b> ${x.t}</li>`).join('')}</ul></details>`;
+};
+
+function render(){
+  const R=$('#game');let h='';const s=G.s;
+  if(G.stage==='pick'){
+    h=`<div class="card"><h2>Choose your teacher</h2><p class="sub" style="margin-top:6px">Press the number your facilitator gave you.</p><div class="nums">`+SC.map((x,i)=>`<button type="button" data-act="who" data-i="${i}" aria-label="Teacher ${i+1}">${i+1}</button>`).join('')+`</div></div>`;
+  }
+  else if(G.stage==='brief'){
+    h=`<div class="board"><p class="muted" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:14px">Teacher ${G.n} · your course</p><h2>${s.t}</h2><p class="muted" style="margin-top:4px">${s.c}</p>
+    <div class="lim"><b>Constraints.</b><ul class="facts" style="margin-top:6px">${s.con.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+    ${caseBlock(s)}
+    <h3 style="margin-top:18px">What you see: all three phases are struggling</h3><div class="prob">${PHS.map(ph=>pcard(ph,s.p[ph].s,s.p[ph].v,`about ${s.p[ph].v}% ${PH[ph].m}`)).join('')}</div>
+    <div class="howto"><b>How a week works.</b> Find out what is behind each problem (interview a student, run a survey, ask a colleague). Then make changes. Every change costs tokens and teacher time, and asks something of students. Run the week and read why the numbers moved. You have <b>${WEEKS} weeks</b>. You get ${ALLOW(2).k} tokens every week, and more every second week.</div>
+    <p class="muted" style="margin-top:12px">You start with <b style="color:var(--chalk)">${s.tok} tokens</b> and <b style="color:var(--chalk)">${s.tcap} teacher hours</b> per week. Students can handle about <b style="color:var(--chalk)">${s.cap}</b> points of load, and already carry <b style="color:var(--chalk)">${s.l0}</b>. The numbers are estimates from partial data.</p>
+    <div class="row"><span></span><button class="btn" style="background:var(--chalk);color:#14201C" type="button" data-act="start1">Start week 1</button></div></div>`;
+  }
+  else if(G.stage==='plan'){
+    const w=G.wk,al=ALLOW(w);
+    const intro=w===1?`Find out what is behind each problem before you spend on changes. A random problem will arrive after you launch, so keep something in reserve.`
+      :`You received <b>${al.k} tokens</b> this week.${al.bonus?' <b>Budget release:</b> the department adds funds every second week.':''} Supports already in place stay on, and some need upkeep hours every week.`;
+    h=hudHTML()+`<div class="board" style="margin-top:14px"><h2>${w===1?'Week 1: find out, then launch':`Week ${w} of ${WEEKS}`}</h2><p class="muted" style="margin-top:4px">${intro}</p>
+    ${G.evt?`<div class="twist" style="color:var(--ink)"><b>Random event</b><p style="margin-top:4px;font-size:19px">${G.evt.text}</p></div>`:''}
+    <div class="prob">${stateCards()}</div>${gaugeRow(G.S.load,s.cap,G.S.mor,G.S.over)}</div>
+    ${findHTML()}${toolsHTML()}
+    <div class="row"><button class="btn" type="button" data-act="run">${w===1?'Launch week 1':w===WEEKS?'Run the final week':`Run week ${w}`}</button><span style="color:var(--muted)">${G.sel.length?G.sel.length+' change'+(G.sel.length>1?'s':'')+' selected':'You can run the week with no changes, but that is a choice too.'}</span></div>`;
+  }
+  else if(G.stage==='results'){
+    const R=G.res,inc=G.inc,w=R.wk;
+    const cur=R.ind;
+    const showInc=w===1&&inc;
+    const tl=G.tokens,hl=G.hoursLeft;
+    h=`<div class="board"><h2>Week ${w} results</h2><p class="muted" style="margin-top:4px">Each card shows what moved and why. Numbers are estimates from partial data.</p>
+    <div class="prob">${PHS.map(ph=>{const shown=clamp(cur[ph]+R.vis[ph]);return pcard(ph,`${FLAGTXT[G.S.flag[ph]]||''}${G.S.txt[ph]}`,shown,`about ${pct(R.prevInd[ph])}% → <b>about ${pct(shown)}%</b> ${PH[ph].m}`,ledgerHTML(ph,R)+(R.vis[ph]?`<div class="mlabel" style="margin-top:6px">The number you see includes about ${R.vis[ph]} points of surface boost.</div>`:''));}).join('')}</div>
+    ${gaugeRow(R.load,s.cap,R.mor,R.over)}</div>
+    ${R.log.length?`<h3 style="margin-top:20px">What happened</h3>${logHTML(R.log)}`:''}
+    ${showInc&&!R.incDone?`<div class="board" style="margin-top:20px"><div class="twist" style="color:var(--ink);margin-top:0"><b>Random problem · ${inc.t}</b><p style="margin-top:6px;font-size:20px">${inc.text}${inc.lose?` You will lose ${inc.lose} teacher hours next week.`:''}</p></div>
+    <p class="muted" style="margin-top:12px">How do you respond? You have <b style="color:var(--chalk)">${tl} token${tl===1?'':'s'}</b> and <b style="color:var(--chalk)">${hl} hour${hl===1?'':'s'}</b> left this week.</p>
+    <div class="dxs">${inc.resp.map((r,i)=>{const bad=tl<r.k||hl<r.h;return `<button type="button" class="tool" data-act="resp" data-i="${i}" ${bad?'disabled':''}><b>${r.t}</b><span class="cost">${r.k} token${r.k===1?'':'s'} · ${r.h} hour${r.h===1?'':'s'}${bad?' · not enough left':''}</span></button>`;}).join('')}
+    <button type="button" class="tool" data-act="resp" data-i="-1"><b>Do nothing</b><span class="cost">Free, but problems do not solve themselves.</span></button></div></div>`:''}
+    ${R.incLog?`<h3 style="margin-top:20px">The random problem</h3>${logHTML(R.incLog)}`:''}
+    ${!(showInc&&!R.incDone)?`<div class="row"><button class="btn" type="button" data-act="next">${w>=WEEKS?'See the final report':`On to week ${w+1}`}</button></div>`:''}`;
+  }
+  else if(G.stage==='final'){
+    const S=G.S,fin=S.ind;
+    const holds=PHS.filter(ph=>fin[ph]>=65).length;
+    const weak=PHS.slice().sort((x,y)=>fin[x]-fin[y])[0];
+    const unused=PHS.filter(ph=>!G.own.concat(G.retired).some(id=>AID[id].p===ph));
+    const ranked=Object.entries(G.contrib).sort((a,b)=>b[1]-a[1]);
+    const best=ranked.filter(x=>!AID[x[0]].vis).slice(0,2).map(x=>AID[x[0]].n);
+    const allBought=G.rounds.flatMap(r=>r.newIds);
+    const noEffect=allBought.filter(id=>!AID[id].vis&&(G.contrib[id]||0)<1).map(id=>AID[id].n);
+    const quick=allBought.filter(id=>AID[id].vis).map(id=>AID[id].n);
+    const lines=[];
+    lines.push(`<b>${holds} of 3 phases are holding after ${WEEKS} weeks.</b> Your weakest phase is <b>${PH[weak].n}</b> (${stat(fin[weak])[1].toLowerCase()}, about ${pct(fin[weak])}%). SRL is a cycle, so a weak phase pulls the next one down.`);
+    if(best.length)lines.push(`Your most effective changes were <b>${best.join(' and ')}</b>.`);
+    lines.push(G.found>0?`You investigated ${G.found} time${G.found>1?'s':''}. Knowing the cause made fitting supports about 40% stronger. In real courses, simple indicators and student voice do the same job (Silverajah et al., 2022).`:`You never investigated. You were guessing from symptoms, and the same symptom can have different causes.`);
+    if(G.asked>0)lines.push(`You asked colleagues ${G.asked} time${G.asked>1?'s':''}. Advice is useful, but it is one opinion: a peer’s suggestion can include a quick fix that backfires.`);
+    if(unused.length)lines.push(`You never made a change in <b>${unused.map(p=>PH[p].n).join(' and ')}</b>. Was that a choice, or did the phase drop off your radar?`);
+    if(noEffect.length)lines.push(`${[...new Set(noEffect)].join(', ')} cost you resources but never addressed a real cause here.`);
+    if(quick.length)lines.push(`A quick fix (${[...new Set(quick)].join(', ')}) lifted a visible number and cost you later. The reading’s point applies: <b>design, not the flip itself</b>, produces results (Kapur et al., 2022).`);
+    if(G.incOut)lines.push(G.incOut.r?`The random problem was “${G.incOut.t}”. You answered with “${G.incOut.r}”. Real teaching is full of problems nobody planned for.`:`The random problem was “${G.incOut.t}”, and you chose not to respond. Sometimes that is right, but notice what it cost.`);
+    if(S.over>0)lines.push(`Student load ended over capacity. Only 30–40% of students completed pre-class work in the studies reviewed (Kapur et al., 2022). Overload is one way to produce a number like that. The load meter is our own illustration, not something the readings measured.`);
+    if(G.tokens>=2)lines.push(`You finished with ${G.tokens} tokens unused. Spare capacity is not always waste, but unused tokens are changes you did not make.`);
+    lines.push(`Remember what the numbers stand for: invented indicators of <b>study behaviour</b>. In real studies, support improves study behaviour and engagement more clearly than grades, and results are mixed (Liu et al., 2024; Pérez-Sanagustín et al., 2021).`);
+    const trajs=PHS.map(ph=>`<p><b>${PH[ph].n}:</b> ${[s.p[ph].v,...G.traj.map(t=>t[ph])].map(pct).join(' → ')}%</p>`).join('');
+    h=`<div class="board"><h2>Final report: ${s.t}</h2>
+    <div class="prob">${PHS.map(ph=>{const sc=stat(fin[ph]);return pcard(ph,s.p[ph].s,fin[ph],`about ${s.p[ph].v}% → <b>about ${pct(fin[ph])}%</b> ${PH[ph].m}`,`<div style="margin-top:8px"><span class="stp ${sc[0]}">${sc[1]}</span> <span class="mlabel">First cause: ${ROOTN(s.p[ph].r)}${S.fixedList[ph].length?` · fixed: ${S.fixedList[ph].join(', ')}`:' · not fixed'}</span></div>`);}).join('')}</div>
+    ${gaugeRow(S.load,s.cap,S.mor,S.over)}</div>
+    <h3 style="margin-top:20px">How each phase moved, week by week</h3><div class="deb" style="color:var(--ink)">${trajs}</div>
+    <h3 style="margin-top:20px">Debrief</h3><div class="deb">${lines.map(l=>`<p>${l}</p>`).join('')}</div>
+    <div class="deb"><p><b>Talk to a partner with a different case (3 minutes).</b> What was behind the problems in your course? Which change gave you the biggest move, and which backfired? What random problem did you each get? What would you want to check before doing this in a real course?</p></div>
+    <div class="row"><button class="btn" type="button" data-act="again">Try another teacher</button><a class="btn alt" style="text-decoration:none" href="#after">Go to reflection</a></div>`;
+  }
+  R.innerHTML=h;
+}
+
+$('#game').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='who'){const i=+b.dataset.i;G.idx=i;G.n=i+1;G.s=SC[i];G.tokens=G.s.tok;G.own=[];G.sel=[];G.lose=0;initState();G.tokensMax=G.tokens;startWeek(1);G.stage='brief';}
+  else if(a==='start1'){G.stage='plan';}
+  else if(a==='find'){doFind(b.dataset.kind,b.dataset.ph);}
+  else if(a==='tog'){const id=b.dataset.id;const i=G.sel.indexOf(id);if(i>=0)G.sel.splice(i,1);else G.sel.push(id);}
+  else if(a==='retire'){retire(b.dataset.id);}
+  else if(a==='run'){const ids=[...G.sel];G.tokens-=tokOf(ids);G.hoursLeft-=hoursOf(ids);G.sel=[];runWeek(ids);
+    if(G.wk===1){G.inc=pick1(INC);}
+    G.stage='results';}
+  else if(a==='resp'){applyIncident(+b.dataset.i);}
+  else if(a==='next'){if(G.wk>=WEEKS){G.stage='final';}else{startWeek(G.wk+1);if(G.lose){G.hoursLeft=Math.max(2,G.hoursLeft-G.lose);G.hoursAvail=G.hoursLeft;G.lose=0;}G.stage='plan';}}
+  else if(a==='again'){G.stage='pick';}
+  render();if(!['tog','find','retire'].includes(a))$('#game').scrollIntoView({block:'start'});
+});
+render();route();
+</script>
+</body>
+</html>
